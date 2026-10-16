@@ -54,9 +54,10 @@ vocab=Vocab(train_data['caption'])
 #数据处理
 transform=T.Compose([
     T.ToImage(),
-    T.Resize(192,antialias=True),
-    T.CenterCrop(192),
-    T.ToDtype(torch.float32,scale=True)
+    T.Resize(256,antialias=True),
+    T.CenterCrop(224),
+    T.ToDtype(torch.float32,scale=True),
+    T.Normalize(mean=[0.485,0.456,0.406],std=[0.229,0.224,0.225])
 ])
 
 class FoodCaptionDataset(Dataset):
