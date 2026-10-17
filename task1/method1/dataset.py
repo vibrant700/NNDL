@@ -9,7 +9,7 @@ from torch.utils.data import DataLoader,Dataset
 from torchvision.transforms import v2 as T
 
 
-DATA_DIR=Path(__file__).resolve().parent/'Food500Cap'/'data'
+DATA_DIR=Path(__file__).resolve().parents[2]/'Food500Cap'/'data'
 train_files=sorted(str(path) for path in DATA_DIR.glob('train-*.parquet'))
 test_files=sorted(str(path) for path in DATA_DIR.glob('test-*.parquet'))
 
