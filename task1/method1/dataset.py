@@ -57,7 +57,7 @@ transform=T.Compose([
     T.Resize(256,antialias=True),
     T.CenterCrop(224),
     T.ToDtype(torch.float32,scale=True),
-    T.Normalize(mean=[0.485,0.456,0.406],std=[0.229,0.224,0.225])
+    T.Normalize(mean=[0.485,0.456,0.406],std=[0.229,0.224,0.225])#采用该模型预训练时使用的均值和标准差,遵循预训练的标准
 ])
 
 class FoodCaptionDataset(Dataset):
