@@ -13,11 +13,11 @@ class ResNetBackbone(nn.Module):
     def __init__(self,weight_path=None):
         super().__init__()
         resnet=resnet18(weights=None)
-        if weight_path and os.path.exists(weight_path):
-            state_dict=torch.load(weight_path,map_location='cpu')
-            resnet.load_state_dict(state_dict)
-        else:
-            print("ResNetBackbone未找到权重文件")
+
+        state_dict=torch.load(weight_path,map_location='cpu')
+        #把先把模型权重下载到cpu中
+        resnet.load_state_dict(state_dict)
+
         self.features=nn.Sequential(
             resnet.conv1,
             resnet.bn1,
