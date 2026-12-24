@@ -31,7 +31,6 @@ function Route1({en,photo}){
     <Line d={`M${x+46} 226 V170`} tone="gray"/>
    </React.Fragment>
   })}
-  <Box x={8} y={362} w={1184} h={42} tone="gray" size={14} title={t('路线一结果（Food500Cap 测试集 4,938 张）：CIDEr-D 40.32 · BLEU-4 5.84 · SPICE 13.51','Route 1 (4,938 test images): CIDEr-D 40.32 · BLEU-4 5.84 · SPICE 13.51')}/>
  </>
 }
 
@@ -73,7 +72,6 @@ function Route2({en,photo}){
     <Line d={`M${x+18} 310 H${x-10} V144 H${x}`} tone="gray"/>
    </React.Fragment>
   })}
-  <Box x={8} y={362} w={1184} h={42} tone="gray" size={14} title={t('路线二结果：CIDEr-D 37.31 · METEOR 12.06 · SPICE 13.07（保留 49 区域注意力，但循环解码难以并行）','Route 2: CIDEr-D 37.31 · METEOR 12.06 · SPICE 13.07 (adds 49-cell spatial attention, yet recurrent GRU remains serial)')}/>
  </>
 }
 
@@ -184,9 +182,7 @@ function Route4({en,photo}){
   <Line d="M1021 136 V168" tone="teal"/>
   <Box x={872} y={168} w={298} h={70} tone="gray" title={t('测试推理：Beam-5 束搜索','Test decoding: Beam-5')} sub={t('长度惩罚 = 1.0 · 最长 30 token','Length penalty 1.0 · Max 30 tokens')}/>
   <Line d="M1021 238 V266" tone="gray"/>
-  <Box x={872} y={266} w={298} h={66} tone="navy" title={t('任务一最优架构 (路线四)','Best Task 1 Architecture (R4)')} sub="CIDEr-D 44.03 · SPICE 14.74 · B4 6.10"/>
-
-  <Box x={8} y={368} w={1184} h={42} tone="gray" size={14} title={t('任务一结论：视觉编码器从 ResNet-101 升级为 ViT-B/16 带来全指标跃升（CIDEr-D 35.44 → 44.03），确立后续强化学习的统一视觉主干','Task 1 conclusion: upgrading ResNet-101 to ViT-B/16 lifts CIDEr-D from 35.44 to 44.03 and BLEU-4 to 6.10')}/>
+  <Box x={872} y={266} w={298} h={66} tone="navy" title={t('任务一最优架构 (路线四)','Best Task 1 Architecture (R4)')} sub="ViT-B/16 + Transformer"/>
  </>
 }
 
@@ -209,7 +205,7 @@ export default function CaptionFigure({en,initialMode=2}){
  return <Figure {...{en,mode}} onMode={setMode}
   modes={[t('路线一 · CNN+GRU','R1 · CNN+GRU'),t('路线二 · 网格注意力','R2 · Grid+Attn'),t('路线三 · CNN+Trans','R3 · CNN+Trans'),t('路线四 · ViT+Trans','R4 · ViT+Trans')]}
   title={titles[mode][0]} subtitle={titles[mode][1]} delta={deltas[mode]}
-  height={mode===2?404:418}
+  height={mode===2?402:mode===3?364:358}
   legend={[['blue',t('冻结视觉 / 因果历史','Frozen vision / prefix')],['orange',t('可训练解码器','Trainable decoder')],['teal',t('视觉注意力交互','Visual attention')],['gray',t('词元序列 / 束搜索','Tokens / decoding')],['navy',t('最优 / 当前选中','Best / active')]]}
   intro={mode===2?t('点击右侧任意词位（y₁–y₆ 或 D 模块）可动态切换蓝色因果自注意力路径；青色总线将 49 个视觉网格记忆输入每个词位左侧，右侧输出预测词。','Click any token slot (y₁–y₆ or D) to switch blue causal self-attention paths; teal bus feeds visual K, V into each slot.'):t('点选任意模块可查看网络维度与训练细节；点击右上角“并排对比”可同屏对照路线三（CNN+Transformer）与路线四（ViT+Transformer）。','Click any block to inspect tensor shapes and details, or toggle Compare for Route 3 vs. Route 4.')}>
   {mode===0?<Route1 en={en} photo={photo}/>:mode===1?<Route2 en={en} photo={photo}/>:mode===2?<Route3 en={en} photo={photo}/>:<Route4 en={en} photo={photo}/>}

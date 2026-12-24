@@ -71,14 +71,6 @@ function GlobalRoutes({en,photo,mode}){
     t('测试 PMAE 23.4634% · 热量 50.16 kcal','Test PMAE 23.4634% · 50.16 kcal'),
     t('胜出 W2 · 测试 PMAE 23.4558% · 热量 50.01 kcal','Winner W2 · Test PMAE 23.4558% · 50.01 kcal')
    ][mode]}/>
-
-  <Box x={6} y={414} w={1188} h={42} tone="gray" size={13.5}
-   title={[
-    t('第 1 组基准：冻结 7B 视觉塔避免小样本过拟合，确立纯 RGB 基线 (23.8396%) 并提供第 2–5 组共享起点 W1','Group 1 anchor: freezing 7B vision avoids overfitting (23.8396% PMAE) and provides shared checkpoint W1'),
-    t('第 2 组对照：证明第 1→4 组的总提升 (−0.3838 pp) 中，约 −0.3271 pp 来自继续训练，−0.0566 pp 来自绝对深度特征','Group 2 control: isolates −0.3271 pp from continued training vs. −0.0566 pp from metric depth'),
-    t('第 3 组相对深度：逐图 [p2, p98] 归一化抹除了跨图真实高低差，相比第 2 组纯 RGB 续训仅微降 0.0491 pp','Group 3 relative depth: per-image [p2, p98] stretching erases cross-plate physical height scale (−0.0491 pp vs G2)'),
-    t('第 4 组 W2 选型：DA3 绝对深度 + 固定训练集统计量取得全部回归组最低测试 PMAE (23.4558%)，作为第 6 组 Pi-Agent 的预测专家','Group 4 (W2): DA3 metric depth with fixed training stats achieves lowest regressor test PMAE (23.4558%), serving as Group 6 Pi-Agent expert')
-   ][mode]}/>
  </>
 }
 
@@ -140,8 +132,6 @@ function VolumeRoute5({en,photo}){
   <OpNode x={1022} y={258} r={12} symbol="+" tone="orange"/>
   <Line d="M1022 270 V298" tone="orange"/>
   <Box x={874} y={298} w={296} h={80} tone="navy" size={14} title={t('Softplus × σ_train → 五项预测','Softplus × σ_train → 5 totals')} sub={t('验证 PMAE 26.2773% (最优) · 测试 23.5331%','Val PMAE 26.2773% (best) · Test 23.5331%')}/>
-
-  <Box x={6} y={428} w={1188} h={42} tone="gray" size={13.5} title={t('对比第 4 组：第 5 组将体积显式编码进网络并在验证集夺冠 (26.28%)，但黑盒回归仍不感知具体食材密度——启发第 6 组改用 Pi-Agent 白盒查表融合','vs. Group 4: explicit spatial volume wins on validation (26.28%) yet still lacks per-food density lookup, motivating Group 6 Pi-Agent')}/>
  </>
 }
 
@@ -166,7 +156,7 @@ export default function DepthFigure({en,initialMode=3}){
  return <Figure {...{en,mode}} onMode={setMode}
   modes={[t('第 1 组 · 纯 RGB','G1 · RGB'),t('第 2 组 · RGB 续训','G2 · RGB+'),t('第 3 组 · 相对深度','G3 · Rel Depth'),t('第 4 组 · 绝对深度 W2','G4 · Metric W2'),t('第 5 组 · 空间体积','G5 · Spatial Vol')]}
   title={titles[mode][0]} subtitle={titles[mode][1]} delta={deltas[mode]}
-  height={mode===4?480:466}
+  height={mode===4?424:410}
   legend={[['blue',t('冻结视觉主干','Frozen vision')],['teal',t('几何 / 体积测量','Metric depth / cm³')],['orange',t('可训练适配器与回归头','Trainable adapters & heads')],['gray',t('提示词与对照信息','Prompt & notes')],['navy',t('胜出 / 核心输出','Winner / output')]]}
   intro={t('切换上方五个按钮可按 1–5 组顺序对比 7B 模型的几何注入位置与归一化方式；点击“并排对比”可同屏对照第 4 组绝对深度 (W2) 与第 5 组空间体积双路融合。','Switch tabs to compare Groups 1–5 geometry injection designs, or toggle Compare for Group 4 (W2) vs. Group 5 (Volume).')}>
   {mode===4?<VolumeRoute5 en={en} photo={photo}/>:<GlobalRoutes en={en} photo={photo} mode={mode}/>}

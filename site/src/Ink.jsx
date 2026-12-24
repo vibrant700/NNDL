@@ -1,8 +1,10 @@
 import React,{useEffect,useRef} from 'react'
 
-// Real-time 2D Navier-Stokes Eulerian fluid simulation (WebGL2 with WebGL1 fallback)
-// with vorticity confinement, tuned to pale cobalt/periwinkle wispy ink-smoke
-// matching Vision's Last Exam / DeepSeek aesthetic on both light and dark pages.
+// WebGL2 Navier-Stokes translucent ink-smoke ribbon layer:
+// - Sweeps continuous CSS-pixel line segments (radius ~11px) so glides form slender silk tendrils
+// - Decouples a high-res dye grid from a compact velocity/pressure grid for crisp filaments at low cost
+// - Adds directional ridge shading on ink density for a soft 3D watercolor-smoke fold sheen
+// - Automatically reduces intensity over diagrams/tables and halts rAF after 1.85s idle
 export default function Ink(){
  const ref=useRef(null)
  useEffect(()=>{
@@ -10,482 +12,324 @@ export default function Ink(){
   const quiet=matchMedia('(prefers-reduced-motion: reduce)')
   if(!canvas||quiet.matches)return
 
-  const params={alpha:true,depth:false,stencil:false,antialias:false,premultipliedAlpha:true,preserveDrawingBuffer:false}
-  let gl=canvas.getContext('webgl2',params)
-  const isWebGL2=!!gl
-  if(!gl)gl=canvas.getContext('webgl',params)||canvas.getContext('experimental-webgl',params)
-  if(!gl)return
+  const cfg={radius:11,force:1,swirl:12,trail:.72,momentum:.9,intensity:.42,iterations:11,fadeAfter:1850}
+  const palette=[[48,96,204],[44,136,174],[78,124,228],[68,92,196]]
+  const pickHue=t=>{
+   const i=Math.floor(t)%palette.length, n=palette[(i+1)%palette.length], f=t%1
+   return palette[i].map((c,k)=>(c+(n[k]-c)*f)/255)
+  }
+  const isDark=()=>document.documentElement.dataset.theme==='dark'||document.body.dataset.page==='results'
 
-  let halfFloatTexType, supportLinearFiltering
-  if(isWebGL2){
-   gl.getExtension('EXT_color_buffer_float')
-   supportLinearFiltering=!!gl.getExtension('OES_texture_float_linear')
-   halfFloatTexType=gl.HALF_FLOAT
-  }else{
-   const hf=gl.getExtension('OES_texture_half_float')
-   supportLinearFiltering=!!gl.getExtension('OES_texture_half_float_linear')
-   if(!hf)return
-   halfFloatTexType=hf.HALF_FLOAT_OES
-  }
+  const gl=canvas.getContext('webgl2',{alpha:true,depth:false,stencil:false,antialias:false,premultipliedAlpha:true})
+  if(!gl||!gl.getExtension('EXT_color_buffer_float'))return
+  gl.getExtension('OES_texture_float_linear')
 
-  const supportFormat=(internalFormat,format,type)=>{
-   const tex=gl.createTexture()
-   gl.bindTexture(gl.TEXTURE_2D,tex)
-   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST)
-   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST)
-   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE)
-   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
-   gl.texImage2D(gl.TEXTURE_2D,0,internalFormat,4,4,0,format,type,null)
-   const fbo=gl.createFramebuffer()
-   gl.bindFramebuffer(gl.FRAMEBUFFER,fbo)
-   gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0)
-   const ok=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE
-   gl.deleteFramebuffer(fbo);gl.deleteTexture(tex)
-   return ok
+  const vsSrc=`#version 300 es
+   out vec2 uv;
+   void main(){
+    uv=vec2(gl_VertexID==1?2.:0.,gl_VertexID==2?2.:0.);
+    gl_Position=vec4(2.*uv-1.,0.,1.);
+   }`
+
+  const head=`#version 300 es
+   precision highp float;
+   precision highp sampler2D;
+   in vec2 uv;
+   out vec4 outCol;
+   uniform sampler2D field,aux;
+   uniform vec2 cell;
+   uniform float dt;
+   vec2 dx(){return vec2(cell.x,0.);}
+   vec2 dy(){return vec2(0.,cell.y);}`
+
+  const segHelper=`
+   uniform vec2 start,finish,viewport;
+   uniform float radius,seed;
+   uniform int ev;
+   vec2 segOff(){
+    vec2 p=uv*viewport-start, d=finish-start;
+    float t=clamp(dot(p,d)/max(dot(d,d),.01),0.,1.);
+    return (p-d*t)/radius;
+   }
+   float crown(float a){
+    return 1.+.24*sin(7.*a+seed)+.14*sin(11.*a-seed)+.1*cos(4.*a);
+   }`
+
+  const shaders={
+   transport:segHelper+`
+    uniform float force,damping;
+    void main(){
+     vec2 v=texture(field,uv).xy;
+     v=texture(field,uv-v*cell*dt).xy*damping;
+     if(ev==1){
+      vec2 p=segOff(), d=finish-start;
+      vec2 push=d/(cell*viewport)/max(dt,.012);
+      push*=min(1.,250./max(length(push),.01));
+      v+=exp(-.57*dot(p,p))*(push*force-.35*v);
+     }else if(ev==2){
+      vec2 p=segOff();
+      float a=atan(p.y,p.x+.0001), r=length(p);
+      vec2 n=p/max(r,.08);
+      float imp=exp(-.38*r*r)*crown(a);
+      v+=force*185.*imp*(n+.26*sin(5.*a+seed)*vec2(-n.y,n.x));
+     }
+     outCol=vec4(clamp(v,vec2(-380.),vec2(380.)),0.,1.);
+    }`,
+   curl:`
+    void main(){
+     float dv=texture(field,uv+dx()).y-texture(field,uv-dx()).y;
+     float du=texture(field,uv+dy()).x-texture(field,uv-dy()).x;
+     outCol=vec4(.5*(dv-du),0.,0.,1.);
+    }`,
+   confine:`
+    uniform float swirl;
+    void main(){
+     vec2 g=vec2(abs(texture(aux,uv+dx()).x)-abs(texture(aux,uv-dx()).x),
+                 abs(texture(aux,uv+dy()).x)-abs(texture(aux,uv-dy()).x));
+     vec2 n=g/(length(g)+.001);
+     vec2 v=texture(field,uv).xy+dt*swirl*texture(aux,uv).x*vec2(n.y,-n.x);
+     outCol=vec4(v,0.,1.);
+    }`,
+   divergence:`
+    void main(){
+     vec2 v=texture(field,uv).xy;
+     float l=uv.x<cell.x?-v.x:texture(field,uv-dx()).x;
+     float r=uv.x>1.-cell.x?-v.x:texture(field,uv+dx()).x;
+     float b=uv.y<cell.y?-v.y:texture(field,uv-dy()).y;
+     float t=uv.y>1.-cell.y?-v.y:texture(field,uv+dy()).y;
+     outCol=vec4(.5*(r-l+t-b),0.,0.,1.);
+    }`,
+   pressure:`
+    void main(){
+     float s=texture(field,uv-dx()).r+texture(field,uv+dx()).r
+            +texture(field,uv-dy()).r+texture(field,uv+dy()).r;
+     outCol=vec4(.25*(s-texture(aux,uv).r),0.,0.,1.);
+    }`,
+   project:`
+    void main(){
+     vec2 g=vec2(texture(aux,uv+dx()).r-texture(aux,uv-dx()).r,
+                 texture(aux,uv+dy()).r-texture(aux,uv-dy()).r);
+     outCol=vec4(texture(field,uv).xy-.5*g,0.,1.);
+    }`,
+   color:segHelper+`
+    uniform vec3 tint,accent;
+    uniform float strength,fade;
+    void main(){
+     vec2 v=texture(aux,uv).xy;
+     vec4 ink=texture(field,uv-v*dt*cell)*fade;
+     if(ev==1){
+      vec2 p=segOff(), d=finish-start;
+      float side=dot(p,vec2(-d.y,d.x))/max(length(d),.01);
+      vec3 tone=mix(tint,accent,smoothstep(-1.3,1.3,side));
+      ink+=vec4(tone,1.)*strength*exp(-dot(p,p));
+     }else if(ev==2){
+      vec2 p=segOff();
+      float a=atan(p.y,p.x+.0001), r=length(p);
+      float edge=crown(a);
+      float ring=(r-1.42*edge)*2.2;
+      float dust=(r-2.1*edge)*6.;
+      float mist=.62*exp(-.55*r*r)+exp(-ring*ring)+.48*exp(-dust*dust)*smoothstep(.3,1.,sin(a*17.+seed));
+      vec3 tone=mix(tint,accent,.5+.5*cos(3.*a+seed+r));
+      ink+=vec4(tone,1.)*strength*mist;
+     }
+     outCol=ink*min(1.,3./max(ink.a,.001));
+    }`,
+   display:`
+    uniform float dark,opacity;
+    void main(){
+     vec4 ink=texture(field,uv);
+     vec3 rgb=ink.rgb/max(ink.a,.0001);
+     vec2 px=1./vec2(textureSize(field,0));
+     float light=texture(field,uv+px).a-texture(field,uv-px).a;
+     float ridge=clamp(light*1.55,-.24,.31);
+     rgb=mix(rgb,vec3(1.),dark*.16+max(ridge,0.));
+     rgb*=1.+min(0.,ridge);
+     float a=opacity*(1.-exp(-ink.a*1.65))*(.58+dark*.08);
+     outCol=vec4(rgb*a,a);
+    }`
   }
-  const pickFormat=(iF,f,t)=>{
-   if(supportFormat(iF,f,t))return {internalFormat:iF,format:f}
-   if(isWebGL2&&iF===gl.R16F)return pickFormat(gl.RG16F,gl.RG,t)
-   if(isWebGL2&&iF===gl.RG16F)return pickFormat(gl.RGBA16F,gl.RGBA,t)
-   if(supportFormat(gl.RGBA,gl.RGBA,t))return {internalFormat:gl.RGBA,format:gl.RGBA}
-   return null
-  }
-  const fmtRGBA=isWebGL2?pickFormat(gl.RGBA16F,gl.RGBA,halfFloatTexType):pickFormat(gl.RGBA,gl.RGBA,halfFloatTexType)
-  const fmtRG=isWebGL2?pickFormat(gl.RG16F,gl.RG,halfFloatTexType):fmtRGBA
-  const fmtR=isWebGL2?pickFormat(gl.R16F,gl.RED,halfFloatTexType):fmtRGBA
-  if(!fmtRGBA||!fmtRG||!fmtR)return
 
   const compile=(type,src)=>{
-   const s=gl.createShader(type)
-   gl.shaderSource(s,src)
-   gl.compileShader(s)
-   if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s))
-   return s
+   const sh=gl.createShader(type)
+   gl.shaderSource(sh,src);gl.compileShader(sh)
+   if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(sh))
+   return sh
   }
-  const baseVS=compile(gl.VERTEX_SHADER,`
-   precision highp float;
-   attribute vec2 aPosition;
-   varying vec2 vUv;
-   varying vec2 vL;
-   varying vec2 vR;
-   varying vec2 vT;
-   varying vec2 vB;
-   uniform vec2 texelSize;
-   void main(){
-    vUv=aPosition*0.5+0.5;
-    vL=vUv-vec2(texelSize.x,0.0);
-    vR=vUv+vec2(texelSize.x,0.0);
-    vT=vUv+vec2(0.0,texelSize.y);
-    vB=vUv-vec2(0.0,texelSize.y);
-    gl_Position=vec4(aPosition,0.0,1.0);
-   }`)
-
-  const makeProg=fragSrc=>{
-   const p=gl.createProgram()
-   gl.attachShader(p,baseVS)
-   gl.attachShader(p,compile(gl.FRAGMENT_SHADER,fragSrc))
-   gl.linkProgram(p)
-   if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p))
-   const u={}, n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS)
-   for(let i=0;i<n;i++){const name=gl.getActiveUniform(p,i).name;u[name]=gl.getUniformLocation(p,name)}
-   return {p,u,bind(){gl.useProgram(p)}}
-  }
-
-  const clearProg=makeProg(`
-   precision mediump float;
-   varying vec2 vUv;
-   uniform sampler2D uTexture;
-   uniform float value;
-   void main(){gl_FragColor=value*texture2D(uTexture,vUv);}`)
-
-  const splatProg=makeProg(`
-   precision highp float;
-   varying vec2 vUv;
-   uniform sampler2D uTarget;
-   uniform float aspectRatio;
-   uniform vec3 color;
-   uniform vec2 point;
-   uniform float radius;
-   void main(){
-    vec2 p=vUv-point;
-    p.x*=aspectRatio;
-    vec3 splat=exp(-dot(p,p)/radius)*color;
-    vec3 base=texture2D(uTarget,vUv).xyz;
-    gl_FragColor=vec4(base+splat,1.0);
-   }`)
-
-  const advectionProg=makeProg(`
-   precision highp float;
-   varying vec2 vUv;
-   uniform sampler2D uVelocity;
-   uniform sampler2D uSource;
-   uniform vec2 texelSize;
-   uniform vec2 dyeTexelSize;
-   uniform float dt;
-   uniform float dissipation;
-   ${supportLinearFiltering?'':`
-   vec4 bilerp(sampler2D sam,vec2 uv,vec2 tsize){
-    vec2 st=uv/tsize-0.5;
-    vec2 iuv=floor(st);
-    vec2 fuv=fract(st);
-    vec4 a=texture2D(sam,(iuv+vec2(0.5,0.5))*tsize);
-    vec4 b=texture2D(sam,(iuv+vec2(1.5,0.5))*tsize);
-    vec4 c=texture2D(sam,(iuv+vec2(0.5,1.5))*tsize);
-    vec4 d=texture2D(sam,(iuv+vec2(1.5,1.5))*tsize);
-    return mix(mix(a,b,fuv.x),mix(c,d,fuv.x),fuv.y);
-   }`}
-   void main(){
-    vec2 coord=vUv-dt*texture2D(uVelocity,vUv).xy*texelSize;
-    vec4 res=${supportLinearFiltering?'texture2D(uSource,coord)':'bilerp(uSource,coord,dyeTexelSize)'};
-    float decay=1.0+dissipation*dt;
-    gl_FragColor=res/decay;
-   }`)
-
-  const divergenceProg=makeProg(`
-   precision mediump float;
-   varying highp vec2 vUv;
-   varying highp vec2 vL;
-   varying highp vec2 vR;
-   varying highp vec2 vT;
-   varying highp vec2 vB;
-   uniform sampler2D uVelocity;
-   void main(){
-    float L=texture2D(uVelocity,vL).x;
-    float R=texture2D(uVelocity,vR).x;
-    float T=texture2D(uVelocity,vT).y;
-    float B=texture2D(uVelocity,vB).y;
-    vec2 C=texture2D(uVelocity,vUv).xy;
-    if(vL.x<0.0)L=-C.x;
-    if(vR.x>1.0)R=-C.x;
-    if(vT.y>1.0)T=-C.y;
-    if(vB.y<0.0)B=-C.y;
-    gl_FragColor=vec4(0.5*(R-L+T-B),0.0,0.0,1.0);
-   }`)
-
-  const curlProg=makeProg(`
-   precision mediump float;
-   varying highp vec2 vL;
-   varying highp vec2 vR;
-   varying highp vec2 vT;
-   varying highp vec2 vB;
-   uniform sampler2D uVelocity;
-   void main(){
-    float L=texture2D(uVelocity,vL).y;
-    float R=texture2D(uVelocity,vR).y;
-    float T=texture2D(uVelocity,vT).x;
-    float B=texture2D(uVelocity,vB).x;
-    gl_FragColor=vec4(0.5*(R-L-T+B),0.0,0.0,1.0);
-   }`)
-
-  const vorticityProg=makeProg(`
-   precision highp float;
-   varying vec2 vUv;
-   varying vec2 vL;
-   varying vec2 vR;
-   varying vec2 vT;
-   varying vec2 vB;
-   uniform sampler2D uVelocity;
-   uniform sampler2D uCurl;
-   uniform float curl;
-   uniform float dt;
-   void main(){
-    float L=texture2D(uCurl,vL).x;
-    float R=texture2D(uCurl,vR).x;
-    float T=texture2D(uCurl,vT).x;
-    float B=texture2D(uCurl,vB).x;
-    float C=texture2D(uCurl,vUv).x;
-    vec2 force=0.5*vec2(abs(T)-abs(B),abs(R)-abs(L));
-    force/=length(force)+0.0001;
-    force*=curl*C;
-    force.y*=-1.0;
-    vec2 vel=texture2D(uVelocity,vUv).xy+force*dt;
-    gl_FragColor=vec4(clamp(vel,-1000.0,1000.0),0.0,1.0);
-   }`)
-
-  const pressureProg=makeProg(`
-   precision mediump float;
-   varying highp vec2 vUv;
-   varying highp vec2 vL;
-   varying highp vec2 vR;
-   varying highp vec2 vT;
-   varying highp vec2 vB;
-   uniform sampler2D uPressure;
-   uniform sampler2D uDivergence;
-   void main(){
-    float L=texture2D(uPressure,vL).x;
-    float R=texture2D(uPressure,vR).x;
-    float T=texture2D(uPressure,vT).x;
-    float B=texture2D(uPressure,vB).x;
-    float div=texture2D(uDivergence,vUv).x;
-    gl_FragColor=vec4((L+R+B+T-div)*0.25,0.0,0.0,1.0);
-   }`)
-
-  const gradSubProg=makeProg(`
-   precision mediump float;
-   varying highp vec2 vUv;
-   varying highp vec2 vL;
-   varying highp vec2 vR;
-   varying highp vec2 vT;
-   varying highp vec2 vB;
-   uniform sampler2D uPressure;
-   uniform sampler2D uVelocity;
-   void main(){
-    float L=texture2D(uPressure,vL).x;
-    float R=texture2D(uPressure,vR).x;
-    float T=texture2D(uPressure,vT).x;
-    float B=texture2D(uPressure,vB).x;
-    vec2 vel=texture2D(uVelocity,vUv).xy-vec2(R-L,T-B);
-    gl_FragColor=vec4(vel,0.0,1.0);
-   }`)
-
-  // Maps advected scalar/tint channels into refined translucent cobalt-periwinkle wisps
-  // with subtle lavender edge sheen on light paper and crisp luminous mist on dark navy.
-  const displayProg=makeProg(`
-   precision highp float;
-   varying vec2 vUv;
-   uniform sampler2D uTexture;
-   uniform float uDark;
-   void main(){
-    vec3 d=max(texture2D(uTexture,vUv).rgb,0.0);
-    float mag=length(d);
-    if(mag<0.0025)discard;
-    float soft=smoothstep(0.003,0.95,mag);
-    float core=smoothstep(0.18,1.35,mag);
-    float tint=clamp(d.b/(d.r+d.g+d.b+0.0001),0.0,1.0);
-    vec3 lightEdge=vec3(0.75,0.82,0.97);
-    vec3 lightMid=mix(vec3(0.55,0.68,0.93),vec3(0.66,0.70,0.94),tint);
-    vec3 lightCore=vec3(0.42,0.56,0.86);
-    vec3 cLight=mix(mix(lightEdge,lightMid,soft),lightCore,core*0.62);
-    vec3 darkEdge=vec3(0.32,0.54,0.95);
-    vec3 darkCore=mix(vec3(0.56,0.77,1.0),vec3(0.72,0.76,1.0),tint);
-    vec3 cDark=mix(darkEdge,darkCore,soft);
-    vec3 col=mix(cLight,cDark,uDark);
-    float aLight=clamp(pow(soft,0.92)*0.29+core*0.10,0.0,0.38);
-    float aDark=clamp(pow(soft,0.95)*0.21+core*0.08,0.0,0.28);
-    float alpha=mix(aLight,aDark,uDark);
-    gl_FragColor=vec4(col*alpha,alpha);
-   }`)
-
-  const vb=gl.createBuffer()
-  gl.bindBuffer(gl.ARRAY_BUFFER,vb)
-  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,-1,1,1,1,1,-1]),gl.STATIC_DRAW)
-  const ib=gl.createBuffer()
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib)
-  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array([0,1,2,0,2,3]),gl.STATIC_DRAW)
-  gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0)
-  gl.enableVertexAttribArray(0)
-
-  const blit=(target,clear=false)=>{
-   if(!target){
-    gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight)
-    gl.bindFramebuffer(gl.FRAMEBUFFER,null)
-   }else{
-    gl.viewport(0,0,target.w,target.h)
-    gl.bindFramebuffer(gl.FRAMEBUFFER,target.fbo)
+  const vs=compile(gl.VERTEX_SHADER,vsSrc)
+  const progs={}
+  try{
+   for(const [k,body] of Object.entries(shaders)){
+    const fs=compile(gl.FRAGMENT_SHADER,head+body)
+    const p=gl.createProgram()
+    gl.attachShader(p,vs);gl.attachShader(p,fs);gl.linkProgram(p)
+    gl.deleteShader(fs)
+    if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p))
+    const u={}, cnt=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS)
+    gl.useProgram(p)
+    for(let i=0;i<cnt;i++){const nm=gl.getActiveUniform(p,i).name;u[nm]=gl.getUniformLocation(p,nm)}
+    gl.uniform1i(u.field,0)
+    if(u.aux)gl.uniform1i(u.aux,1)
+    progs[k]={p,u}
    }
-   if(clear){gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)}
-   gl.drawElements(gl.TRIANGLES,6,gl.UNSIGNED_SHORT,0)
-  }
+  }catch{gl.deleteShader(vs);return}
+  gl.deleteShader(vs)
 
-  const createFBO=(w,h,iF,f,type,param)=>{
-   gl.activeTexture(gl.TEXTURE0)
-   const tex=gl.createTexture()
+  const bufs=[]
+  const mkTarget=(w,h,fmt,lin=false)=>{
+   const tex=gl.createTexture(), fbo=gl.createFramebuffer()
    gl.bindTexture(gl.TEXTURE_2D,tex)
-   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,param)
-   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,param)
+   gl.texStorage2D(gl.TEXTURE_2D,1,fmt,w,h)
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE)
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
-   gl.texImage2D(gl.TEXTURE_2D,0,iF,w,h,0,f,type,null)
-   const fbo=gl.createFramebuffer()
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,lin?gl.LINEAR:gl.NEAREST)
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,lin?gl.LINEAR:gl.NEAREST)
    gl.bindFramebuffer(gl.FRAMEBUFFER,fbo)
    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0)
-   gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT)
-   return {tex,fbo,w,h,tx:1/w,ty:1/h,attach(id){gl.activeTexture(gl.TEXTURE0+id);gl.bindTexture(gl.TEXTURE_2D,tex);return id}}
+   if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw new Error('FBO')
+   const obj={w,h,tex,fbo}
+   bufs.push(obj)
+   return obj
   }
-  const createDouble=(w,h,iF,f,type,param)=>{
-   let a=createFBO(w,h,iF,f,type,param), b=createFBO(w,h,iF,f,type,param)
-   return {w,h,tx:a.tx,ty:a.ty,get read(){return a},get write(){return b},swap(){const t=a;a=b;b=t}}
-  }
+  const mkPair=(w,h,fmt,lin=false)=>({
+   read:mkTarget(w,h,fmt,lin), write:mkTarget(w,h,fmt,lin),
+   swap(){const t=this.read;this.read=this.write;this.write=t}
+  })
 
-  const resFor=base=>{
-   const ar=innerWidth/Math.max(1,innerHeight)
-   const min=Math.round(base), max=Math.round(base*(ar<1?1/ar:ar))
-   return innerWidth>innerHeight?{w:max,h:min}:{w:min,h:max}
+  let velocity,pressure,scalar,dye,width=0,height=0
+  const clearAll=()=>{
+   gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+   gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)
+   for(const b of bufs){gl.bindFramebuffer(gl.FRAMEBUFFER,b.fbo);gl.clear(gl.COLOR_BUFFER_BIT)}
   }
-  const filter=supportLinearFiltering?gl.LINEAR:gl.NEAREST
-  let sim=resFor(128), dyeRes=resFor(512)
-  let velocity=createDouble(sim.w,sim.h,fmtRG.internalFormat,fmtRG.format,halfFloatTexType,filter)
-  let dye=createDouble(dyeRes.w,dyeRes.h,fmtRGBA.internalFormat,fmtRGBA.format,halfFloatTexType,filter)
-  let divergence=createFBO(sim.w,sim.h,fmtR.internalFormat,fmtR.format,halfFloatTexType,gl.NEAREST)
-  let curlFBO=createFBO(sim.w,sim.h,fmtR.internalFormat,fmtR.format,halfFloatTexType,gl.NEAREST)
-  let pressure=createDouble(sim.w,sim.h,fmtR.internalFormat,fmtR.format,halfFloatTexType,gl.NEAREST)
-
   const resize=()=>{
-   const dpr=Math.min(1.5,window.devicePixelRatio||1)
-   canvas.width=Math.max(1,Math.floor(innerWidth*dpr))
-   canvas.height=Math.max(1,Math.floor(innerHeight*dpr))
+   width=canvas.clientWidth||innerWidth
+   height=canvas.clientHeight||innerHeight
+   if(!width||!height)return
+   for(const b of bufs){gl.deleteFramebuffer(b.fbo);gl.deleteTexture(b.tex)}
+   bufs.length=0
+   const sc=Math.min(1,1152/Math.max(width,height),Math.sqrt(760000/(width*height)))
+   canvas.width=Math.max(1,Math.round(width*sc))
+   canvas.height=Math.max(1,Math.round(height*sc))
+   const res=Math.min(.27,284/Math.max(width,height))
+   const w=Math.max(2,Math.ceil(width*res)), h=Math.max(2,Math.ceil(height*res))
+   try{
+    velocity=mkPair(w,h,gl.RG16F,true)
+    pressure=mkPair(w,h,gl.R16F)
+    scalar=mkTarget(w,h,gl.R16F)
+    dye=mkPair(canvas.width,canvas.height,gl.RGBA16F,true)
+    clearAll()
+   }catch{velocity=null}
   }
   resize()
 
-  let activeUntil=0, raf=0, lastTime=performance.now()
-  let lastPtr=null
-  const wake=(ms=4200)=>{
-   activeUntil=Math.max(activeUntil,performance.now()+ms)
-   if(!raf){lastTime=performance.now();raf=requestAnimationFrame(tick)}
+  const draw=(name,out,f,a,fn)=>{
+   const {p,u}=progs[name]
+   gl.useProgram(p)
+   gl.bindFramebuffer(gl.FRAMEBUFFER,out?out.fbo:null)
+   gl.viewport(0,0,out?out.w:canvas.width,out?out.h:canvas.height)
+   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,f.tex)
+   if(a){gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,a.tex)}
+   if(u.cell)gl.uniform2f(u.cell,1/velocity.read.w,1/velocity.read.h)
+   if(fn)fn(u)
+   gl.drawArrays(gl.TRIANGLES,0,3)
   }
 
-  const splat=(nx,ny,dx,dy,col,rad)=>{
-   const ar=canvas.width/Math.max(1,canvas.height)
-   const r=rad*(ar>1?ar:1)
-   gl.disable(gl.BLEND)
-   splatProg.bind()
-   gl.uniform1i(splatProg.u.uTarget,velocity.read.attach(0))
-   gl.uniform1f(splatProg.u.aspectRatio,ar)
-   gl.uniform2f(splatProg.u.point,nx,ny)
-   gl.uniform3f(splatProg.u.color,dx,dy,0)
-   gl.uniform1f(splatProg.u.radius,r)
-   blit(velocity.write)
-   velocity.swap()
-
-   gl.uniform1i(splatProg.u.uTarget,dye.read.attach(0))
-   gl.uniform3f(splatProg.u.color,col[0],col[1],col[2])
-   gl.uniform1f(splatProg.u.radius,r*1.15)
-   blit(dye.write)
-   dye.swap()
-   wake(4500)
+  let raf=0,lastFrame=0,lastInput=0,prev=null,pending=null,click=null,phase=0
+  const stop=()=>{
+   if(raf){cancelAnimationFrame(raf);raf=0}
+   lastFrame=0;prev=null;pending=null;click=null
+   if(velocity)clearAll()
   }
 
-  const isDark=()=>document.documentElement.dataset.theme==='dark'||document.body.dataset.page==='results'
-
-  function step(dt){
-   gl.disable(gl.BLEND)
-   curlProg.bind()
-   gl.uniform2f(curlProg.u.texelSize,velocity.tx,velocity.ty)
-   gl.uniform1i(curlProg.u.uVelocity,velocity.read.attach(0))
-   blit(curlFBO)
-
-   vorticityProg.bind()
-   gl.uniform2f(vorticityProg.u.texelSize,velocity.tx,velocity.ty)
-   gl.uniform1i(vorticityProg.u.uVelocity,velocity.read.attach(0))
-   gl.uniform1i(vorticityProg.u.uCurl,curlFBO.attach(1))
-   gl.uniform1f(vorticityProg.u.curl,26.0)
-   gl.uniform1f(vorticityProg.u.dt,dt)
-   blit(velocity.write)
-   velocity.swap()
-
-   divergenceProg.bind()
-   gl.uniform2f(divergenceProg.u.texelSize,velocity.tx,velocity.ty)
-   gl.uniform1i(divergenceProg.u.uVelocity,velocity.read.attach(0))
-   blit(divergence)
-
-   clearProg.bind()
-   gl.uniform1i(clearProg.u.uTexture,pressure.read.attach(0))
-   gl.uniform1f(clearProg.u.value,0.8)
-   blit(pressure.write)
-   pressure.swap()
-
-   pressureProg.bind()
-   gl.uniform2f(pressureProg.u.texelSize,velocity.tx,velocity.ty)
-   gl.uniform1i(pressureProg.u.uDivergence,divergence.attach(0))
-   for(let i=0;i<16;i++){
-    gl.uniform1i(pressureProg.u.uPressure,pressure.read.attach(1))
-    blit(pressure.write)
-    pressure.swap()
+  const render=(dt,stroke,op)=>{
+   if(!velocity||!width||!height)return
+   const burst=!!stroke?.burst
+   const inject=u=>{
+    gl.uniform1f(u.dt,dt)
+    gl.uniform1i(u.ev,stroke?(burst?2:1):0)
+    if(!stroke)return
+    gl.uniform2f(u.viewport,width,height)
+    gl.uniform2f(u.start,stroke.from.x,height-stroke.from.y)
+    gl.uniform2f(u.finish,stroke.to.x,height-stroke.to.y)
+    gl.uniform1f(u.radius,cfg.radius*(width<650?.8:1)*(burst?1.25:1))
+    gl.uniform1f(u.seed,stroke.phase*3)
    }
-
-   gradSubProg.bind()
-   gl.uniform2f(gradSubProg.u.texelSize,velocity.tx,velocity.ty)
-   gl.uniform1i(gradSubProg.u.uPressure,pressure.read.attach(0))
-   gl.uniform1i(gradSubProg.u.uVelocity,velocity.read.attach(1))
-   blit(velocity.write)
-   velocity.swap()
-
-   advectionProg.bind()
-   gl.uniform2f(advectionProg.u.texelSize,velocity.tx,velocity.ty)
-   gl.uniform2f(advectionProg.u.dyeTexelSize,velocity.tx,velocity.ty)
-   const vId=velocity.read.attach(0)
-   gl.uniform1i(advectionProg.u.uVelocity,vId)
-   gl.uniform1i(advectionProg.u.uSource,vId)
-   gl.uniform1f(advectionProg.u.dt,dt)
-   gl.uniform1f(advectionProg.u.dissipation,1.55)
-   blit(velocity.write)
-   velocity.swap()
-
-   gl.uniform2f(advectionProg.u.dyeTexelSize,dye.tx,dye.ty)
-   gl.uniform1i(advectionProg.u.uVelocity,velocity.read.attach(0))
-   gl.uniform1i(advectionProg.u.uSource,dye.read.attach(1))
-   gl.uniform1f(advectionProg.u.dissipation,2.35)
-   blit(dye.write)
-   dye.swap()
+   draw('transport',velocity.write,velocity.read,null,u=>{
+    inject(u);gl.uniform1f(u.force,cfg.force);gl.uniform1f(u.damping,Math.exp(-2.8*dt/cfg.momentum))
+   });velocity.swap()
+   draw('curl',scalar,velocity.read)
+   draw('confine',velocity.write,velocity.read,scalar,u=>{
+    gl.uniform1f(u.dt,dt);gl.uniform1f(u.swirl,cfg.swirl)
+   });velocity.swap()
+   draw('divergence',scalar,velocity.read)
+   gl.bindFramebuffer(gl.FRAMEBUFFER,pressure.read.fbo);gl.clear(gl.COLOR_BUFFER_BIT)
+   for(let i=0;i<cfg.iterations;i++){draw('pressure',pressure.write,pressure.read,scalar);pressure.swap()}
+   draw('project',velocity.write,velocity.read,pressure.read);velocity.swap()
+   draw('color',dye.write,dye.read,velocity.read,u=>{
+    inject(u)
+    gl.uniform1f(u.fade,Math.exp(-3.4*dt/cfg.trail))
+    if(stroke){
+     gl.uniform3fv(u.tint,pickHue(stroke.phase))
+     gl.uniform3fv(u.accent,pickHue(stroke.phase+(burst?2.1:.85)))
+     const dist=Math.hypot(stroke.to.x-stroke.from.x,stroke.to.y-stroke.from.y)
+     const amt=burst?1.25:Math.min(.78,.10+dist*.022)
+     gl.uniform1f(u.strength,cfg.intensity*amt*(stroke.subtle?.34:1))
+    }
+   });dye.swap()
+   draw('display',null,dye.read,null,u=>{
+    gl.uniform1f(u.dark,isDark()?1:0)
+    gl.uniform1f(u.opacity,op)
+   })
   }
 
-  function tick(now){
-   const dt=Math.min((now-lastTime)/1000,0.0166)
-   lastTime=now
-   step(dt)
-   gl.enable(gl.BLEND)
-   gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA)
-   displayProg.bind()
-   gl.uniform1i(displayProg.u.uTexture,dye.read.attach(0))
-   gl.uniform1f(displayProg.u.uDark,isDark()?1.0:0.0)
-   blit(null,true)
-   if(now<activeUntil){
-    raf=requestAnimationFrame(tick)
-   }else{
-    gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight)
-    gl.bindFramebuffer(gl.FRAMEBUFFER,null)
-    gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)
-    raf=0
+  const tick=now=>{
+   const idle=now-lastInput
+   if(idle>=cfg.fadeAfter){stop();return}
+   const el=lastFrame?now-lastFrame:16.67
+   if(el>=15){
+    lastFrame=now
+    const st=click||pending
+    if(click)click=null;else pending=null
+    render(Math.min(.034,el/1000),st,Math.min(1,(cfg.fadeAfter-idle)/450))
    }
+   raf=requestAnimationFrame(tick)
   }
 
-  const pickDye=()=>{
-   const k=Math.random()
-   // Subtle variation between pale cobalt and airy periwinkle-lavender
-   return [0.24+0.16*k,0.34+0.12*(1-k),0.62+0.26*k]
-  }
-
-  function onMove(e){
-   if(e.pointerType==='touch')return
-   const nx=e.clientX/Math.max(1,innerWidth)
-   const ny=1-e.clientY/Math.max(1,innerHeight)
+  const feed=(pt,burst=false)=>{
+   if(document.hidden||quiet.matches||!velocity||gl.isContextLost())return
    const now=performance.now()
-   if(!lastPtr||now-lastPtr.at>180){
-    lastPtr={nx,ny,at:now}
-    return
-   }
-   const dx=(nx-lastPtr.nx)*2900
-   const dy=(ny-lastPtr.ny)*2900
-   lastPtr={nx,ny,at:now}
-   const spd=Math.hypot(dx,dy)
-   if(spd<1.5)return
-   const cap=Math.min(1,560/Math.max(560,spd))
-   const col=pickDye()
-   const gain=Math.min(0.46,0.14+spd/460)
-   splat(nx,ny,dx*cap,dy*cap,[col[0]*gain,col[1]*gain,col[2]*gain],0.00028)
+   const to={x:pt.clientX,y:pt.clientY}
+   const subtle=!!pt.target?.closest?.('.fg-plate,.res-chart,.res-matrix,.mx-net,table')
+   const from=prev;prev=to
+   if(!burst&&(!from||(to.x===from.x&&to.y===from.y)))return
+   const len=burst?0:Math.hypot(to.x-from.x,to.y-from.y)
+   phase+=burst?.85:Math.min(.7,len/390+(now-lastInput)*.00085)
+   if(burst){click={burst:true,from:to,to,phase,subtle};pending=null}
+   else{pending={from:pending?.from||from,to,phase,subtle}}
+   lastInput=now
+   if(!raf)raf=requestAnimationFrame(tick)
   }
 
-  function onDown(e){
-   if(e.button!==0)return
-   const nx=e.clientX/Math.max(1,innerWidth)
-   const ny=1-e.clientY/Math.max(1,innerHeight)
-   const base=Math.random()*Math.PI*2
-   for(let i=0;i<3;i++){
-    const a=base+i*(Math.PI*2/3)+(Math.random()-0.5)*0.4
-    const f=220+Math.random()*140
-    const col=pickDye()
-    splat(nx+Math.cos(a)*0.002,ny+Math.sin(a)*0.002,Math.cos(a)*f,Math.sin(a)*f,[col[0]*0.55,col[1]*0.55,col[2]*0.55],0.00042)
-   }
-  }
-
-  window.addEventListener('resize',resize)
-  window.addEventListener('pointermove',onMove,{passive:true})
-  window.addEventListener('pointerdown',onDown,{passive:true})
+  const onMove=e=>{if(e.isPrimary&&e.pointerType!=='touch')feed(e,false)}
+  const onDown=e=>{if(e.isPrimary&&e.button===0)feed(e,true)}
+  const onLeave=()=>{prev=null}
+  const onResize=()=>{stop();resize()}
+  const opt={passive:true,capture:true}
+  window.addEventListener('pointermove',onMove,opt)
+  window.addEventListener('pointerdown',onDown,opt)
+  document.documentElement.addEventListener('pointerleave',onLeave)
+  window.addEventListener('blur',stop)
+  window.addEventListener('visibilitychange',stop)
+  window.addEventListener('resize',onResize)
   return()=>{
-   cancelAnimationFrame(raf)
-   window.removeEventListener('resize',resize)
-   window.removeEventListener('pointermove',onMove)
-   window.removeEventListener('pointerdown',onDown)
+   stop()
+   window.removeEventListener('pointermove',onMove,opt)
+   window.removeEventListener('pointerdown',onDown,opt)
+   document.documentElement.removeEventListener('pointerleave',onLeave)
+   window.removeEventListener('blur',stop)
+   window.removeEventListener('visibilitychange',stop)
+   window.removeEventListener('resize',onResize)
+   for(const b of bufs){gl.deleteFramebuffer(b.fbo);gl.deleteTexture(b.tex)}
   }
  },[])
  return <canvas ref={ref} aria-hidden="true" className="ink-trail"/>

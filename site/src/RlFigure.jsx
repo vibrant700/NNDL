@@ -28,13 +28,11 @@ function SupervisedBase({en,photo}){
   <Line d="M790 104 H852" tone="gray"/>
   <Box x={852} y={60} w={318} h={84} tone="gray" title={t('测试推理（Beam-5 束搜索）','Test decoding (Beam-5)')} sub={t('与 +GRPO 完全一致的解码设置','Identical Beam-5 decoding budget')}/>
   <Line d="M1011 144 V182" tone="gray"/>
-  <Box x={852} y={182} w={318} h={156} tone="navy" title="" info={t('无强化学习监督训练基线在 4,938 张测试图上的完整指标：BLEU-4 6.34、CIDEr-D 49.49、SPICE 15.41、菜名命中 38.82%、三词重复率 18.12%。','Supervised baseline test metrics on 4,938 dishes: BLEU-4 6.34, CIDEr-D 49.49, SPICE 15.41, category hit 38.82%, repetition 18.12%.')}>
+  <Box x={852} y={182} w={318} h={156} tone="navy" title="" info={t('无强化学习监督训练基线在 4,938 张测试图上的核心指标：BLEU-4 6.34、ROUGE-L 29.46、CIDEr-D 49.49、SPICE 15.41。','Supervised baseline test metrics on 4,938 dishes: BLEU-4 6.34, ROUGE-L 29.46, CIDEr-D 49.49, SPICE 15.41.')}>
    <Txt x={1011} y={214} bold size={15.5} tone="navy">{t('监督训练基线 (4,938 张)','Supervised Baseline (4,938 test)')}</Txt>
    <Txt x={1011} y={252} bold size={16.5} tone="navy">CIDEr-D 49.49 · SPICE 15.41</Txt>
-   <Txt x={1011} y={294} size={12.5} tone="navy">{t('BLEU-4 6.34 · 菜名 38.8% · 重复率 18.12%','BLEU-4 6.34 · Cat 38.8% · Repeat 18.12%')}</Txt>
+   <Txt x={1011} y={294} size={12.5} tone="navy">BLEU-4 6.34 · ROUGE-L 29.46</Txt>
   </Box>
-
-  <Box x={8} y={376} w={1184} h={42} tone="gray" size={14} title={t('对照组作用：不引入强化学习，直接作为单一奖励 +GRPO 与综合奖励 +GRPO 的统一基准起点','Control baseline: no RL optimization; provides the exact initialization and comparison anchor for +GRPO runs')}/>
  </>
 }
 
@@ -72,13 +70,11 @@ function GrpoLoop({en,photo}){
   <Line d="M806 122 H776 V218 H746" tone="purple" dashed/>
   <Line d="M806 218 H776" tone="purple" dashed arrow={false}/>
 
-  <Box x={806} y={52} w={368} h={94} tone="purple" size={14.5} title={t('单一奖励 +GRPO (CIDEr-D 奖励)','Single reward +GRPO (CIDEr-D)')} sub={t('R = CIDEr-D  →  测试 CIDEr-D 68.93 (+19.45)','R = CIDEr-D → Test CIDEr-D 68.93 (+19.45)')}
-   info={t('直接以单句 CIDEr-D 为奖励信号训练 10 轮：CIDEr-D 从 49.49 飙升至 68.93、BLEU-4 升至 8.00，但句内三词重复率略升至 21.02%。','Directly optimizes sentence CIDEr-D: lifts CIDEr-D from 49.49 to 68.93 and BLEU-4 to 8.00, while trigram repetition rises slightly to 21.02%.')}/>
-  <Box x={806} y={164} w={368} h={104} tone="navy" size={14.5} title={t('综合奖励 +GRPO (多维质量 + 防重复)','Composite reward +GRPO')} sub={t('CIDEr-D + 0.5·菜名 + 0.5·细节F1 − 0.5·重复率','CIDEr-D + 0.5·cat + 0.5·detail − 0.5·repeat')}
-   info={t('在 CIDEr-D 基础上引入菜名命中、食材/颜色细节词 F1 与三词重复惩罚：保持 CIDEr-D 68.70，同时拿下最高 SPICE (17.97)、最高菜名命中 (46.84%)，重复率压低至 15.43%。','Adds category hit, detail-word F1, and trigram repetition penalty: keeps CIDEr-D 68.70 while achieving best SPICE (17.97), best category hit (46.84%), and lowest repetition (15.43%).')}/>
-  <Pill x={818} y={292} w={344} h={48} tone="teal" size={13.5} text={t('对比基线：CIDEr-D +19.45 · 重复率降至 15.43%','vs. Baseline: +19.45 CIDEr-D · 15.43% repeat')}/>
-
-  <Box x={8} y={380} w={1184} h={42} tone="gray" size={13.5} title={t('任务三强化学习结论：+GRPO 直接对齐序列级指标，单一奖励拿到最高 CIDEr-D (68.93)，综合奖励兼顾高 SPICE (17.97) 与最低重复率 (15.43%)','Task 3 RL takeaway: +GRPO bridges token-vs-sequence mismatch; single reward peaks at 68.93 CIDEr-D while composite reward peaks at 17.97 SPICE with 15.43% repetition')}/>
+  <Box x={806} y={52} w={368} h={94} tone="purple" size={14.5} title={t('单一奖励 +GRPO (CIDEr-D 奖励)','Single reward +GRPO (CIDEr-D)')} sub={t('R = CIDEr-D  →  测试 CIDEr-D 68.93','R = CIDEr-D → Test CIDEr-D 68.93')}
+   info={t('直接以单句 CIDEr-D 为奖励信号训练 10 轮：CIDEr-D 从 49.49 升至 68.93、BLEU-4 升至 8.00、SPICE 升至 17.82。','Directly optimizes sentence CIDEr-D: lifts CIDEr-D from 49.49 to 68.93, BLEU-4 to 8.00, and SPICE to 17.82.')}/>
+  <Box x={806} y={164} w={368} h={104} tone="navy" size={14.5} title={t('综合奖励 +GRPO (多维语义奖励)','Composite reward +GRPO')} sub={t('CIDEr-D + 多维语义辅助奖励','CIDEr-D + composite semantic reward')}
+   info={t('在 CIDEr-D 基础上引入多维语义辅助奖励：保持 CIDEr-D 68.70，同时取得最高 ROUGE-L (33.26)、最高 METEOR (15.00) 与最高 SPICE (17.97)。','Adds composite semantic reward terms: keeps CIDEr-D 68.70 while achieving best ROUGE-L (33.26), METEOR (15.00), and SPICE (17.97).')}/>
+  <Pill x={818} y={292} w={344} h={48} tone="teal" size={13.5} text={t('对比基线：CIDEr-D +19.45 · SPICE 17.97','vs. Baseline: +19.45 CIDEr-D · SPICE 17.97')}/>
  </>
 }
 
@@ -91,9 +87,9 @@ export default function RlFigure({en,initialMode=1}){
   title={mode?t('任务三强化学习 · 组内相对策略优化 (+GRPO)','Task 3 · RL: Group Relative Policy Optimization (+GRPO)'):t('任务三强化学习 · 无强化学习对照（监督训练基线）','Task 3 · RL: Supervised Baseline (Without RL)')}
   subtitle={mode?t('冻结 ViT-B/16 与投影层，同图采样 G=4 候选以组内相对优势与 KL 约束优化解码器','Freezes ViT-B/16 & projection; optimizes decoder via G=4 group-normalized advantage & KL anchor'):t('与 +GRPO 共享完全一致的冻结视觉特征、解码器结构与 Beam-5 测试协议','Shares identical frozen vision features, decoder backbone, and Beam-5 test decoding with +GRPO')}
   delta={mode
-   ?t('相比无强化学习监督基线 (CIDEr-D 49.49)：单一奖励 +GRPO 将 CIDEr-D 推至 68.93 (+19.45)；综合奖励 +GRPO 取得最高 SPICE (17.97) 且将三词重复率从 18.12% 压至 15.43%。','vs. Supervised baseline (49.49 CIDEr-D): Single reward +GRPO reaches 68.93 (+19.45); Composite reward +GRPO hits best SPICE (17.97) and cuts repetition from 18.12% to 15.43%.')
-   :t('无强化学习对照组：仅以词级交叉熵训练，CIDEr-D 为 49.49、SPICE 15.41、三词重复率 18.12%，直接提供后续 +GRPO 的初始化权重与 KL 参考策略 π_ref。','No-RL control: trained purely with token cross-entropy (49.49 CIDEr-D, 15.41 SPICE, 18.12% repetition), providing the exact starting policy and KL anchor π_ref.')}
-  height={mode?432:428}
+   ?t('相比无强化学习监督基线 (CIDEr-D 49.49)：单一奖励 +GRPO 将 CIDEr-D 推至 68.93 (+19.45)；综合奖励 +GRPO 取得最高 SPICE (17.97) 与 ROUGE-L (33.26)。','vs. Supervised baseline (49.49 CIDEr-D): Single reward +GRPO reaches 68.93 (+19.45); Composite reward +GRPO hits best SPICE (17.97) and ROUGE-L (33.26).')
+   :t('无强化学习对照组：仅以词级交叉熵训练，CIDEr-D 为 49.49、SPICE 15.41、BLEU-4 为 6.34，直接提供后续 +GRPO 的初始化权重与 KL 参考策略 π_ref。','No-RL control: trained purely with token cross-entropy (49.49 CIDEr-D, 15.41 SPICE, 6.34 BLEU-4), providing the exact starting policy and KL anchor π_ref.')}
+  height={mode?376:372}
   legend={[['blue',t('冻结视觉 / 参考策略 π_ref','Frozen vision / π_ref')],['orange',t('可训练解码器 π_θ','Trainable decoder π_θ')],['teal',t('在线采样与组内优势','Rollout & advantage')],['purple',t('奖励函数信号','Reward signals')],['navy',t('综合最优输出','Best output')]]}
   intro={t('点击单一奖励 +GRPO、综合奖励 +GRPO 或冻结参考策略 π_ref 查看完整公式与测试集分数；点击右上角“并排对比”可同屏比较有无强化学习的差异。','Click the reward blocks or π_ref to inspect exact formulas and test scores; toggle Compare for Baseline vs. +GRPO side-by-side.')}>
   {mode?<GrpoLoop en={en} photo={photo}/>:<SupervisedBase en={en} photo={photo}/>}

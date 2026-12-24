@@ -41,7 +41,7 @@ const tasks = [
       ['GRPO-2', '综合奖励 +GRPO', 'Composite reward +GRPO']
     ],
     note: [
-      '三组基于相同的冻结 ViT-B/16 视觉特征与监督训练解码器初值，对比不引入强化学习与引入单一 CIDEr-D 奖励、综合奖励（菜名命中 + 细节词 F1 − 重复惩罚）的 GRPO 序列级优化效果。',
+      '三组基于相同的冻结 ViT-B/16 视觉特征与监督训练解码器初值，对比不引入强化学习与引入单一 CIDEr-D 奖励、综合奖励的 GRPO 序列级优化效果。',
       'All three share the same frozen ViT-B/16 visual features and supervised decoder initialization, comparing the supervised baseline against single CIDEr-D reward and composite reward GRPO.'
     ]
   },
@@ -108,22 +108,13 @@ function metricsFor(task, en) {
     add('all_mse', en ? 'All MSE (Full table)' : '全部 MSE（各项全列）', '', 1, true, true)
     add('all_pmae', en ? 'All PMAE (Per target)' : '各项 PMAE（五项全列）', '%', 2, true, true)
   }
-  if (task === 1) {
-    add('json_valid', en ? 'Valid JSON' : 'JSON 合法率', '%')
-    add('schema_valid', en ? 'Valid schema' : 'Schema 通过率', '%')
-  }
   if (task !== 3) textMetrics.forEach(id => add(id, id))
-  if (task === 2) {
-    add('category_hit', en ? 'Category hit rate' : '菜名命中率', '%')
-    add('detail_f1', en ? 'Detail F1' : '细节词 F1', '', 4)
-    add('repeat', en ? 'Trigram repetition' : '三词重复率', '%', 2, true)
-  }
   return options
 }
 
 function csvColumns(task) {
   const cols = []
-  if (task === 1) cols.push('f1', 'mae', 'mse', 'json_valid', 'schema_valid')
+  if (task === 1) cols.push('f1', 'mae', 'mse')
   if (task === 1 || task === 3) {
     cols.push('pmae')
     for (const m of ['pmae', 'mae', 'mse']) {
@@ -131,7 +122,6 @@ function csvColumns(task) {
     }
   }
   if (task !== 3) cols.push(...textMetrics)
-  if (task === 2) cols.push('category_hit', 'detail_f1', 'repeat')
   return cols
 }
 

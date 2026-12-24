@@ -202,15 +202,26 @@ def scores(truth, rec):
         task1[key] = {k: float(row[k]) * 100 for k in TEXT}
 
     # Task 3 RL: post-tuning supervised baseline (E4) + GRPO (E5, E6)
+    sys.path.insert(0, str(ROOT))
+    from task1.grpo_rewards import _dish_name, _features, _tokens
     tuned = {r["group"]: r for r in rows(CAP / "tuned-v1/comparison.csv")}
-    for key, (group_id, _) in RL_RUNS.items():
+    for key, (group_id, cap_path) in RL_RUNS.items():
         row = tuned[group_id]
         if row["complete"] != "True" or int(row["samples"]) != 4938:
             raise ValueError("Incomplete RL caption evaluation")
+        cap_rows = read_jsonl(cap_path, "index", 4938).values()
+        n_name, f1_sum = 0, 0.0
+        for r in cap_rows:
+            dish = _dish_name(r["cat"])
+            t_hit, ref_det = _features(_tokens(r["reference"]), dish)
+            p_hit, pred_det = _features(_tokens(r["prediction"]), dish)
+            rs = set(ref_det) | ({"__dish__"} if t_hit else set())
+            ps = set(pred_det) | ({"__dish__"} if p_hit else set())
+            if rs:
+                n_name += 1
+                f1_sum += 2 * len(rs & ps) / (len(rs) + len(ps))
         task3_rl[key] = {k: float(row[k]) * 100 for k in TEXT}
-        task3_rl[key].update(repeat=100 * float(row["repeated_trigram_rate"]),
-                             category_hit=100 * float(row["category_hit_rate"]),
-                             detail_f1=float(row["detail_f1"]))
+        task3_rl[key]["name_f1"] = f1_sum / n_name
 
     # Task 2: Groups 1-6 (midterm) + Groups 7-8
     target_sums = {f: sum(float(row["target"][f]) for row in truth.values()) for f in FIELDS}
