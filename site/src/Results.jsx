@@ -105,6 +105,7 @@ function metricsFor(task, en) {
   }
   if (task === 0 || task === 2) {
     add('all_text', en ? 'Text metrics' : '文本指标', '', 2, false, true)
+    return options
   }
   if (task === 1) {
     add('f1', en ? 'Ingredient F1' : '食材 F1', '', 4)
@@ -118,7 +119,6 @@ function metricsFor(task, en) {
   if (task === 1) {
     add('all_text', en ? 'Text metrics' : '文本指标', '', 2, false, true)
   }
-  if (task !== 3) textMetrics.forEach(id => add(id, id))
   return options
 }
 
@@ -226,7 +226,7 @@ export default function Results({ en }) {
   const direction = metric.lower ? (en ? 'Lower is better' : '越低越好') : (en ? 'Higher is better' : '越高越好')
   const caption = (textMetrics.includes(metric.id) || metric.id === 'all_text') ? ' × 100' : ''
   const quickPills = task === 0 || task === 2
-    ? [['all_text', en ? 'Text metrics' : '文本指标'], ['CIDEr-D', 'CIDEr-D'], ['SPICE', 'SPICE'], ['BLEU-4', 'BLEU-4']]
+    ? null
     : task === 1
       ? [['f1', en ? 'F1' : '食材 F1'], ['pmae', en ? 'Total PMAE' : '五项平均 PMAE'], ['all_mae', 'MAE'], ['all_mse', 'MSE'], ['all_text', en ? 'Text metrics' : '文本指标']]
       : [['pmae', en ? 'Total PMAE' : '五项平均 PMAE'], ['all_mae', 'MAE'], ['all_mse', 'MSE'], ['all_pmae', en ? 'Per-target PMAE' : '分项 PMAE']]
@@ -246,12 +246,12 @@ export default function Results({ en }) {
           }}>{t.name[lang]}</button>)}
         </div>
         <div className="res-filters">
-          <label className="res-select">
+          {metrics.length > 1 && <label className="res-select">
             <select aria-label={en ? 'Metric' : '评价指标'} value={metric.id} onChange={e=>setMetricId(e.target.value)}>
               {metrics.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
             </select>
             <ChevronDown size={15} aria-hidden="true" />
-          </label>
+          </label>}
           <button className="res-delta" aria-pressed={delta} onClick={()=>setDelta(x=>!x)}>
             <span className="res-switch" aria-hidden="true" />
             {en ? 'Δ vs ' : '对比基线 '}{badge(baseline)}
@@ -259,9 +259,9 @@ export default function Results({ en }) {
         </div>
       </div>
 
-      <div className="res-quick" role="group" aria-label={en ? 'Metric view' : '切换指标视图'}>
+      {quickPills && <div className="res-quick" role="group" aria-label={en ? 'Metric view' : '切换指标视图'}>
         {quickPills.map(([id, label]) => <button key={id} aria-pressed={metric.id === id} onClick={() => setMetricId(id)}>{label}</button>)}
-      </div>
+      </div>}
 
       <div className="res-meta">
         <strong>{current.dataset}</strong><span>·</span>
