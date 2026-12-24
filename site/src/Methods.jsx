@@ -121,9 +121,10 @@ function Explorer({data,en}){
  return <div className="mx" id="trace">
   <div className="mx-intro">
    <div><h3>{t('一次预测，经过哪些工具？','Which tools shaped this prediction?')}</h3>
-   <p>{t('用第 6 组 Pi-Agent 的训练反馈记录逐步回放。选择餐盘，点击工具或连线查看证据。','Inspect recorded Group 6 Pi-Agent feedback runs. Select a plate or an active tool to see its inputs and outputs.')}</p></div>
+   <p>{t('用第 6 组 Pi-Agent 的训练反馈记录逐步回放。悬停上方流向图查看各工具调用与分流张数，点击下方餐盘逐帧核对。','Inspect Group 6 Pi-Agent tool routing across all 2,338 dishes, then step through individual plates below.')}</p></div>
    <div className="mx-counter"><span>2,338 <small>{tp}</small></span><i/><span>9,087 <small>{t('步骤','Steps')}</small></span></div>
   </div>
+  <ToolFlowMap rows={round?rows.filter(x=>x.round===round):rows} round={round} en={en} onPickOutcome={k=>{reset();setFilter(k);setQuery('')}}/>
   <div className="mx-bar">
    <div className="mx-filters">
     <label><select aria-label={t('筛选决策','Filter decisions')} value={filter} onChange={e=>{reset();setFilter(e.target.value);setQuery('');setRound(0);setSelected('dish_1563295334')}}>{allOptions.map(k=><option key={k} value={k}>{k==='all'?t('全部样本','All dishes'):k==='errors'?t('含工具报错','With errors'):status(k,en)} · {rows.filter(x=>k==='all'||k===x.status||(k==='errors'&&x.trace.some(s=>s.result.error))).length.toLocaleString('en')}</option>)}</select><ChevronDown size={15}/></label>
@@ -148,6 +149,136 @@ function Explorer({data,en}){
   <Evidence {...{row,en,step}} key={row.dish_id+step}/>
   <Feedback {...{row,data,en,r}} onRound={k=>{reset();setRound(k);setQuery('');setFilter('blend');setSelected('dish_1563295334')}}/>
   </>}
+ </div>
+}
+
+function bezierPt(x1,y1,x2,y2,t){
+ const my=(y1+y2)/2,u=1-t
+ const x=u*u*u*x1+3*u*u*t*x1+3*u*t*t*x2+t*t*t*x2
+ const y=u*u*u*y1+3*u*u*t*my+3*u*t*t*my+t*t*t*y2
+ return [x,y]
+}
+
+function ToolFlowMap({rows,round,en,onPickOutcome}){
+ const t=choose(en)
+ const [hover,setHover]=useState(null) // {side:'top'|'bot', id:string} | null
+ const stats=React.useMemo(()=>{
+  const total=rows.length||1
+  const topCounts={geo:0,lookup1:0,lookup2:0,recipe1:0,recipe2:0,commit:0}
+  const botCounts={stop_geo:0,stop_kb:0,stop_recipe:0,fallback:0,blend:0}
+  const edges={}
+  const inc=(a,b)=>{const k=a+'|'+b;edges[k]=(edges[k]||0)+1}
+  for(const r of rows){
+   const tr=r.trace||[]
+   const lc=tr.filter(s=>s.action?.tool==='lookup_foods').length
+   const rc=tr.filter(s=>s.action?.tool==='check_recipe').length
+   const b=r.status==='blend'?'blend':r.status==='fallback'?'fallback':lc===0?'stop_geo':rc===0?'stop_kb':'stop_recipe'
+   botCounts[b]++
+   topCounts.geo++;inc('geo',b)
+   if(lc===1){topCounts.lookup1++;inc('lookup1',b)}
+   else if(lc>=2){topCounts.lookup2++;inc('lookup2',b)}
+   if(rc===1){topCounts.recipe1++;inc('recipe1',b)}
+   else if(rc>=2){topCounts.recipe2++;inc('recipe2',b)}
+   topCounts.commit++;inc('commit',b)
+  }
+  return {total,topCounts,botCounts,edges}
+ },[rows])
+
+ const topNodes=[
+  {id:'geo',x:108,title:t('① 几何检查','① Geometry'),code:'inspect_geometry'},
+  {id:'lookup1',x:288,title:t('② 检索·一次命中','② Lookup ×1'),code:'lookup_foods (1)'},
+  {id:'lookup2',x:468,title:t('②\' 检索·换名重试','②\' Lookup ×2+'),code:'lookup_foods (≥2)'},
+  {id:'recipe1',x:648,title:t('③ 配方·一次核算','③ Recipe ×1'),code:'check_recipe (1)'},
+  {id:'recipe2',x:828,title:t('③\' 配方·重算修正','③\' Recipe ×2+'),code:'check_recipe (≥2)'},
+  {id:'commit',x:1008,title:t('④ 提交决策','④ Commit'),code:'commit'},
+ ]
+ const botNodes=[
+  {id:'stop_geo',x:128,title:t('几何拦截 → W2','Geometry gate → W2'),filter:'keep_expert',tone:'muted'},
+  {id:'stop_kb',x:344,title:t('缺拟合密度 → W2','Missing ρ → W2'),filter:'keep_expert',tone:'muted'},
+  {id:'stop_recipe',x:560,title:t('物理/幅度拦截 → W2','Bound gate → W2'),filter:'keep_expert',tone:'muted'},
+  {id:'fallback',x:776,title:t('异常回退 Fallback','Fallback → W2'),filter:'fallback',tone:'red'},
+  {id:'blend',x:992,title:t('三关全过 · 融合 Blend','All gates pass · Blend'),filter:'blend',tone:'green'},
+ ]
+ const pct=n=>((n/stats.total)*100).toFixed(n>0&&n/stats.total<0.001?2:1)+'%'
+ const allEdges=[]
+ for(const tn of topNodes){
+  for(const bn of botNodes){
+   const c=stats.edges[tn.id+'|'+bn.id]||0
+   if(c>0)allEdges.push({tid:tn.id,bid:bn.id,tx:tn.x,bx:bn.x,c,isBlend:bn.id==='blend'})
+  }
+ }
+ const activeCount=hover?(hover.side==='top'?stats.topCounts[hover.id]:stats.botCounts[hover.id]):0
+
+ return <div className="mx-flow">
+  <div className="mx-flow-head">
+   <span>{round?t(`第 ${round} 轮 · 工具调用与分流热力图（${stats.total.toLocaleString('en')} 张）`,`Round ${round} · Tool routing flow (${stats.total.toLocaleString('en')} dishes)`):t(`全量工具调用与分流热力图（${stats.total.toLocaleString('en')} 张）`,`Aggregate tool routing flow (${stats.total.toLocaleString('en')} dishes)`)}</span>
+   <small>{t('连线粗细与深浅代表样本量 · 悬停节点看精确张数 · 点击下方结果筛选','Line weight encodes dish count · Hover any node for exact counts · Click bottom outcome to filter')}</small>
+  </div>
+  <svg viewBox="0 0 1120 342" role="img" aria-label={t('Pi-Agent 全量工具调用与最终分流图','Pi-Agent aggregate tool call and outcome flow')}>
+   <defs>
+    <marker id="tf-arr" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" markerUnits="userSpaceOnUse">
+     <path d="M0 0.5 L6.5 3.5 L0 6.5 Z" fill="#94a3b8"/>
+    </marker>
+   </defs>
+
+   {/* Top rail backdrop */}
+   <rect x="20" y="54" width="1080" height="62" rx="10" fill="#f5f6fa"/>
+   {/* Bottom rail backdrop */}
+   <rect x="20" y="232" width="1080" height="62" rx="10" fill="#f5f6fa"/>
+
+   {/* Top sequential arrows */}
+   {topNodes.slice(0,-1).map((n,i)=><line key={n.id} x1={n.x+74} y1={85} x2={topNodes[i+1].x-76} y2={85} stroke="#94a3b8" strokeWidth="1.4" markerEnd="url(#tf-arr)"/>)}
+
+   {/* Weighted curved Bézier web */}
+   {allEdges.map(e=>{
+    const hit=hover?((hover.side==='top'&&hover.id===e.tid)||(hover.side==='bot'&&hover.id===e.bid)):true
+    const wGlobal=e.c/stats.total
+    const wLocal=activeCount?e.c/activeCount:wGlobal
+    const sw=hover?(hit?1.5+Math.pow(wLocal,0.65)*4.6:0.8):(0.9+Math.pow(wGlobal,0.72)*5.2)
+    const op=hover?(hit?0.34+Math.pow(wLocal,0.55)*0.66:0.045):(0.09+Math.pow(wGlobal,0.75)*0.76)
+    const col=e.isBlend?'#059669':'#6d4fc2'
+    const d=`M${e.tx} 109 C${e.tx} 174, ${e.bx} 174, ${e.bx} 239`
+    return <path key={e.tid+'-'+e.bid} d={d} fill="none" stroke={col} strokeWidth={sw.toFixed(2)} strokeOpacity={op.toFixed(3)} strokeLinecap="round" style={{transition:'stroke-opacity .18s, stroke-width .18s'}}/>
+   })}
+
+   {/* Hover count pills placed near the fanned-out opposite end to avoid overlaps */}
+   {hover&&allEdges.filter(e=>(hover.side==='top'&&hover.id===e.tid)||(hover.side==='bot'&&hover.id===e.bid)).map(e=>{
+    const [px,py]=bezierPt(e.tx,109,e.bx,239,hover.side==='top'?0.76:0.24)
+    const col=e.isBlend?'#059669':'#5b3fb3'
+    const label=e.c.toLocaleString('en')+(en?'':' 张')
+    return <g key={'lbl-'+e.tid+'-'+e.bid} style={{pointerEvents:'none'}}>
+     <rect x={px-31} y={py-11} width={62} height={22} rx={11} fill="#fff" stroke={col} strokeWidth="1.2"/>
+     <text x={px} y={py+4} textAnchor="middle" fontSize="11.5" fontWeight="650" fill={col}>{label}</text>
+    </g>
+   })}
+
+   {/* Top rail nodes */}
+   {topNodes.map(n=>{
+    const c=stats.topCounts[n.id]||0
+    const active=hover?.side==='top'&&hover.id===n.id
+    return <g key={n.id} className="mx-flow-node" onMouseEnter={()=>setHover({side:'top',id:n.id})} onMouseLeave={()=>setHover(null)}>
+     <text x={n.x} y={24} textAnchor="middle" fontSize="12.5" fontWeight="650" fill={active?'#5b3fb3':'#1e293b'}>{c.toLocaleString('en')}{en?'':' 张'} · {pct(c)}</text>
+     <text x={n.x} y={42} textAnchor="middle" fontSize="11" fill="#64748b">{n.code}</text>
+     <rect x={n.x-73} y={62} width={146} height={46} rx={8} fill="#fff" stroke={active?'#6d4fc2':'#cbd5e1'} strokeWidth={active?2.2:1.2}/>
+     <text x={n.x} y={90} textAnchor="middle" fontSize="13" fontWeight="620" fill={active?'#4c2f9e':'#0f172a'}>{n.title}</text>
+    </g>
+   })}
+
+   {/* Bottom rail nodes */}
+   {botNodes.map(n=>{
+    const c=stats.botCounts[n.id]||0
+    const active=hover?.side==='bot'&&hover.id===n.id
+    const stroke=n.tone==='green'?(active?'#047857':'#10b981'):n.tone==='red'?(active?'#b91c1c':'#fca5a5'):(active?'#6d4fc2':'#cbd5e1')
+    const fill=n.tone==='green'?'#ecfdf5':n.tone==='red'?'#fef2f2':'#fff'
+    const textCol=n.tone==='green'?'#065f46':n.tone==='red'?'#991b1b':'#0f172a'
+    return <g key={n.id} className="mx-flow-node" role="button" tabIndex={0} onClick={()=>onPickOutcome(n.filter)} onKeyDown={e=>{if(e.key==='Enter')onPickOutcome(n.filter)}} onMouseEnter={()=>setHover({side:'bot',id:n.id})} onMouseLeave={()=>setHover(null)}>
+     <rect x={n.x-88} y={240} width={176} height={46} rx={8} fill={fill} stroke={stroke} strokeWidth={active?2.3:n.tone==='green'?1.7:1.2}/>
+     <text x={n.x} y={268} textAnchor="middle" fontSize="13" fontWeight="620" fill={textCol}>{n.title}</text>
+     <text x={n.x} y={314} textAnchor="middle" fontSize="13" fontWeight="680" fill={n.tone==='green'?'#059669':active?'#5b3fb3':'#1e293b'}>{c.toLocaleString('en')}{en?'':' 张'} ({pct(c)})</text>
+     <text x={n.x} y={331} textAnchor="middle" fontSize="10.5" fill="#94a3b8">{n.tone==='green'?t('有效融合修正','Blended output'):n.tone==='red'?t('触发回退保护','Fallback safety'):t('安全保留专家 W2','Keep W2 intact')}</text>
+    </g>
+   })}
+  </svg>
  </div>
 }
 

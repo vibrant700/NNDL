@@ -87,3 +87,11 @@
 .mx-net .edge.back.off{opacity:.45}
 .mx-net .edge.back.hot,.mx-net .edge.back.denied{animation:mx-flow .9s linear infinite}
 @keyframes mx-flow{to{stroke-dashoffset:-22}}
+.mx-flow{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:18px 24px 14px;margin-bottom:20px}
+.mx-flow-head{display:flex;justify-content:space-between;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:10px}
+.mx-flow-head span{font-size:14px;font-weight:600;color:var(--ink)}
+.mx-flow-head small{font-size:12px;color:var(--muted)}
+.mx-flow svg{width:100%;height:auto;display:block;overflow:visible}
+.mx-flow-node{cursor:pointer}
+.mx-flow-node:focus:not(:focus-visible){outline:none}
+@media(max-width:780px){.mx-flow{padding:14px 12px 10px;overflow-x:auto}.mx-flow svg{min-width:720px}}
