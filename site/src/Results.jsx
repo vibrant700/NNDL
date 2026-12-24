@@ -144,16 +144,16 @@ function scaleFor(values, delta) {
   return { span, ticks }
 }
 
-// High-contrast 4-stop perceptual gradient from weaker (cool slate-indigo) to best (bright gold)
+// White to deep emerald-green gradient from weaker (white) to best (deep green)
 const stops = [
-  [102, 118, 168], // 0.00: muted indigo-slate
-  [56, 189, 248],  // 0.38: bright cyan
-  [52, 211, 153],  // 0.72: vivid emerald
-  [255, 209, 102]  // 1.00: luminous gold
+  [238, 244, 255], // 0.00: crisp white
+  [167, 243, 208], // 0.35: pale mint
+  [45, 206, 146],  // 0.70: vibrant green
+  [5, 150, 105]    // 1.00: deep emerald green
 ]
 function rankColor(t) {
   const x = Math.max(0, Math.min(1, t))
-  const pos = x < 0.38 ? [0, 1, x / 0.38] : x < 0.72 ? [1, 2, (x - 0.38) / 0.34] : [2, 3, (x - 0.72) / 0.28]
+  const pos = x < 0.35 ? [0, 1, x / 0.35] : x < 0.7 ? [1, 2, (x - 0.35) / 0.35] : [2, 3, (x - 0.7) / 0.3]
   const [a, b, f] = pos
   const rgb = [0, 1, 2].map(i => Math.round(stops[a][i] + (stops[b][i] - stops[a][i]) * f))
   return `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`
