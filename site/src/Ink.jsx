@@ -260,8 +260,8 @@ export default function Ink(){
     vec3 darkCore=mix(vec3(0.56,0.77,1.0),vec3(0.72,0.76,1.0),tint);
     vec3 cDark=mix(darkEdge,darkCore,soft);
     vec3 col=mix(cLight,cDark,uDark);
-    float aLight=clamp(pow(soft,0.82)*0.48+core*0.18,0.0,0.62);
-    float aDark=clamp(pow(soft,0.85)*0.34+core*0.16,0.0,0.48);
+    float aLight=clamp(pow(soft,0.92)*0.29+core*0.10,0.0,0.38);
+    float aDark=clamp(pow(soft,0.95)*0.21+core*0.08,0.0,0.28);
     float alpha=mix(aLight,aDark,uDark);
     gl_FragColor=vec4(col*alpha,alpha);
    }`)
@@ -368,7 +368,7 @@ export default function Ink(){
    gl.uniform2f(vorticityProg.u.texelSize,velocity.tx,velocity.ty)
    gl.uniform1i(vorticityProg.u.uVelocity,velocity.read.attach(0))
    gl.uniform1i(vorticityProg.u.uCurl,curlFBO.attach(1))
-   gl.uniform1f(vorticityProg.u.curl,34.0)
+   gl.uniform1f(vorticityProg.u.curl,26.0)
    gl.uniform1f(vorticityProg.u.dt,dt)
    blit(velocity.write)
    velocity.swap()
@@ -407,14 +407,14 @@ export default function Ink(){
    gl.uniform1i(advectionProg.u.uVelocity,vId)
    gl.uniform1i(advectionProg.u.uSource,vId)
    gl.uniform1f(advectionProg.u.dt,dt)
-   gl.uniform1f(advectionProg.u.dissipation,0.58)
+   gl.uniform1f(advectionProg.u.dissipation,1.55)
    blit(velocity.write)
    velocity.swap()
 
    gl.uniform2f(advectionProg.u.dyeTexelSize,dye.tx,dye.ty)
    gl.uniform1i(advectionProg.u.uVelocity,velocity.read.attach(0))
    gl.uniform1i(advectionProg.u.uSource,dye.read.attach(1))
-   gl.uniform1f(advectionProg.u.dissipation,1.15)
+   gl.uniform1f(advectionProg.u.dissipation,2.35)
    blit(dye.write)
    dye.swap()
   }
@@ -454,15 +454,15 @@ export default function Ink(){
     lastPtr={nx,ny,at:now}
     return
    }
-   const dx=(nx-lastPtr.nx)*5800
-   const dy=(ny-lastPtr.ny)*5800
+   const dx=(nx-lastPtr.nx)*2900
+   const dy=(ny-lastPtr.ny)*2900
    lastPtr={nx,ny,at:now}
    const spd=Math.hypot(dx,dy)
-   if(spd<2)return
-   const cap=Math.min(1,1400/Math.max(1400,spd))
+   if(spd<1.5)return
+   const cap=Math.min(1,560/Math.max(560,spd))
    const col=pickDye()
-   const gain=Math.min(0.62,0.16+spd/520)
-   splat(nx,ny,dx*cap,dy*cap,[col[0]*gain,col[1]*gain,col[2]*gain],0.00145)
+   const gain=Math.min(0.46,0.14+spd/460)
+   splat(nx,ny,dx*cap,dy*cap,[col[0]*gain,col[1]*gain,col[2]*gain],0.00028)
   }
 
   function onDown(e){
@@ -470,26 +470,18 @@ export default function Ink(){
    const nx=e.clientX/Math.max(1,innerWidth)
    const ny=1-e.clientY/Math.max(1,innerHeight)
    const base=Math.random()*Math.PI*2
-   for(let i=0;i<5;i++){
-    const a=base+i*(Math.PI*2/5)+(Math.random()-0.5)*0.35
-    const f=480+Math.random()*320
+   for(let i=0;i<3;i++){
+    const a=base+i*(Math.PI*2/3)+(Math.random()-0.5)*0.4
+    const f=220+Math.random()*140
     const col=pickDye()
-    splat(nx+Math.cos(a)*0.004,ny+Math.sin(a)*0.004,Math.cos(a)*f,Math.sin(a)*f,[col[0]*0.72,col[1]*0.72,col[2]*0.72],0.0021)
+    splat(nx+Math.cos(a)*0.002,ny+Math.sin(a)*0.002,Math.cos(a)*f,Math.sin(a)*f,[col[0]*0.55,col[1]*0.55,col[2]*0.55],0.00042)
    }
   }
-
-  // Gentle opening smoke curl on page entry so the fluid aesthetic is immediately alive
-  const introTimer=setTimeout(()=>{
-   const col=pickDye()
-   splat(0.14,0.28,360,520,[col[0]*0.65,col[1]*0.65,col[2]*0.65],0.0026)
-   splat(0.18,0.44,440,380,[col[0]*0.55,col[1]*0.55,col[2]*0.55],0.0022)
-  },220)
 
   window.addEventListener('resize',resize)
   window.addEventListener('pointermove',onMove,{passive:true})
   window.addEventListener('pointerdown',onDown,{passive:true})
   return()=>{
-   clearTimeout(introTimer)
    cancelAnimationFrame(raf)
    window.removeEventListener('resize',resize)
    window.removeEventListener('pointermove',onMove)
