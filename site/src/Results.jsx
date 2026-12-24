@@ -144,6 +144,21 @@ function scaleFor(values, delta) {
   return { span, ticks }
 }
 
+// High-contrast 4-stop perceptual gradient from weaker (cool slate-indigo) to best (bright gold)
+const stops = [
+  [102, 118, 168], // 0.00: muted indigo-slate
+  [56, 189, 248],  // 0.38: bright cyan
+  [52, 211, 153],  // 0.72: vivid emerald
+  [255, 209, 102]  // 1.00: luminous gold
+]
+function rankColor(t) {
+  const x = Math.max(0, Math.min(1, t))
+  const pos = x < 0.38 ? [0, 1, x / 0.38] : x < 0.72 ? [1, 2, (x - 0.38) / 0.34] : [2, 3, (x - 0.72) / 0.28]
+  const [a, b, f] = pos
+  const rgb = [0, 1, 2].map(i => Math.round(stops[a][i] + (stops[b][i] - stops[a][i]) * f))
+  return `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`
+}
+
 function fmtNum(v, digits, signed = false) {
   if (!Number.isFinite(v)) return '—'
   const abs = Math.abs(v)
@@ -198,6 +213,12 @@ export default function Results({ en }) {
   const singleRows = !isGroup ? baseRows.map(r => ({ ...r, value: r.all[metric.id] - (delta ? singleFirst : 0) })) : []
   const singleValues = singleRows.map(r => r.value)
   const singleBest = !isGroup ? (metric.lower ? Math.min : Math.max)(...singleValues) : 0
+  const singleSorted = !isGroup ? [...singleValues].sort((a, b) => a - b) : [0]
+  const singleLo = singleSorted[0]
+  const singleHi = !isGroup && metric.lower && singleSorted.length > 2 && singleSorted.at(-1) > Math.max(singleSorted.at(-2) * 3, 1e-6)
+    ? singleSorted.at(-2)
+    : singleSorted.at(-1)
+  const singleSpan = Math.max(singleHi - singleLo, 1e-6)
   const { ticks, span } = !isGroup ? scaleFor(singleValues, delta) : { ticks: [], span: 1 }
   const Arrow = metric.lower ? ArrowDown : ArrowUp
   const unit = delta && metric.unit === '%' ? (en ? 'pp' : '百分点') : metric.unit
@@ -268,8 +289,10 @@ export default function Results({ en }) {
                   const val = st.vals[ri]
                   const isBest = val === st.best
                   const ratio = Math.max(0, Math.min(1, (val - st.lo) / st.span))
+                  const good = metric.lower ? 1 - ratio : ratio
                   const pct = 18 + ratio * 82
-                  return <td key={c.id} className={isBest ? 'res-cell-best' : ''}>
+                  const tone = rankColor(good)
+                  return <td key={c.id} className={isBest ? 'res-cell-best' : ''} style={{'--cell-c': tone}}>
                     <div className="res-cell-box">
                       <div className="res-cell-val">{fmtNum(val, c.digits, delta)}</div>
                       <div className="res-cell-bar" aria-hidden="true"><i style={{width: pct + '%'}}/></div>
@@ -291,7 +314,9 @@ export default function Results({ en }) {
           {singleRows.map(row => {
             const width = Math.abs(row.value) * 100 / span
             const bestRow = row.value === singleBest
-            return <div role="row" className={'res-row res-entry' + (bestRow ? ' res-best' : '')} key={row.id}>
+            const ratio = Math.max(0, Math.min(1, (row.value - singleLo) / singleSpan))
+            const good = metric.lower ? 1 - ratio : ratio
+            return <div role="row" className={'res-row res-entry' + (bestRow ? ' res-best' : '')} key={row.id} style={{'--row-c': rankColor(good)}}>
               <div className="res-label" role="rowheader">
                 <span>{badge(row.id)}</span>{row.name}
               </div>
@@ -306,7 +331,11 @@ export default function Results({ en }) {
       )}
 
       <div className="res-foot">
-        <span className="res-key"><i/>{isGroup ? (en ? 'Best in each column' : '每列最优') : (en ? 'Best on this metric' : '该指标最优')}</span>
+        <span className="res-key res-key-grad">
+          <small>{en ? 'Lower' : '较弱'}</small>
+          <i className="res-grad-bar" aria-hidden="true"/>
+          <small>{en ? 'Best' : '最优'}</small>
+        </span>
         <p><Info size={15} />{current.note[lang]}</p>
       </div>
     </div>
