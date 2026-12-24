@@ -1,90 +1,78 @@
 import React,{useState} from 'react'
-import {Figure,Panel,Box,Pill,Line,Txt,Photo,Tokens} from './FigureKit.jsx'
+import {Figure,Panel,Box,Pill,Line,Txt,Photo} from './FigureKit.jsx'
 
 function Inference({en}){
  const t=(a,b)=>en?b:a
- const tools=[
-  ['inspect_geometry',t('自动首步 · SAM 掩码 + DA3 盘面体积','Auto step 1 · SAM mask & DA3 plane'),t('自动读取离线几何缓存：给出 cm³ 食物体积、P90 高度与前景占比。仅当 SAM 掩码分数 ≥ 0.85、RANSAC 盘面内点率 ≥ 0.5 且体积有效时才放行后续估重。','Reads cached SAM ViT-H mask and DA3 RANSAC support-plane volume. Requires mask score ≥ 0.85, plane inliers ≥ 0.5, and positive volume.')],
-  ['lookup_foods',t('查训练集知识库 · 167 营养 / 83 密度','Training KB · 167 profiles / 83 densities'),t('Qwen 提交目测英文食材列表；工具经 aliases.json 归一后检索训练集营养档案与非负最小二乘拟合的表观密度 (g/cm³)，未命中时最多允许换名重试 1 次。','Normalizes Qwen’s food names via aliases.json and queries the training KB for per-100g nutrients and fitted apparent densities (at most 1 retry).')],
-  ['check_recipe',t('V × 占比 × 密度 → 克数 → 五项候选 r','V × share × density → grams → r ∈ ℝ⁵'),t('程序确定性计算：整盘体积乘以体积占比和表观密度得各食材克数，再按每 100g 营养汇总出配方预测 r ∈ ℝ⁵，并逐一核查物理守恒与幅度越界。','Deterministic math: multiplies volume × share × apparent density for item grams, sums per-100g macros into r ∈ ℝ⁵, and runs physical gate checks.')],
-  ['commit',t('受约束二选一 · keep_expert / blend','Constrained commit · keep_expert / blend'),t('Agent 绝不能手写任何营养数字：只能提交 keep_expert（保留 W2）或已通过三道安检的 blend 候选，并附简短审计理由；超时未提交自动回退 W2。','The LLM can never emit raw numbers—only select keep_expert or a gate-verified blend candidate with an audit reason (timeout falls back to W2).')]
- ]
- const files=[
-  ['SKILL.md',t('准入护栏规则 · v0 为空','Routing guardrails · Empty in v0'),t('外置 Markdown 策略：既注入系统提示词，也被内核编译为结构化候选拦截规则。初始版本 v0 不附加额外限制。','Externalized Markdown policy injected into prompt and compiled into kernel checks. Version v0 starts with no extra restrictions.')],
-  ['aliases.json',t('食材同义词映射表','Food synonym mapping'),t('供 lookup_foods 将开放词表名称对齐到训练集标准名。三轮 RSI 均无满足统计频次门槛的新别名写入。','Maps surface food names to canonical training KB entries during lookup_foods. No new aliases met threshold in RSI.')],
-  ['calibration.json',t('83 种表观密度 + 步长 α=0.12','83 densities + α = 0.12'),t('保存训练集最小二乘拟合的食材表观密度 (g/cm³)，以及总重、热量、蛋白质、脂肪、碳水五项独立的融合权重 α（v0 均为 0.12）。','Stores training-fitted apparent densities (g/cm³) plus per-target blend weights α (all five initialized to 0.12 in v0).')]
- ]
  return <>
-  <Panel x={6} y={6} w={224} h={426} title={t('①  输入与物理证据','①  Inputs & evidence')} badge="RGB + W2"/>
-  <Panel x={246} y={6} w={298} h={426} title={t('②  Pi-Core · 极简固定内核','②  Pi-Core · Minimal kernel')} badge="312 / <500 tok"/>
-  <Panel x={568} y={6} w={318} h={426} title={t('③  四个正交原子工具','③  Four orthogonal tools')} badge={t('零幻觉程序核算','Deterministic')}/>
-  <Panel x={902} y={6} w={292} h={426} title={t('④  三道安检与受控融合','④  Safety gates & output')} badge="159 / 506 Blend"/>
+  {/* Compact top strip: External read-only Workspace (decoupled from fixed kernel) */}
+  <Panel x={6} y={6} w={1188} h={58} dashed title={t('外置只读策略  Workspace (v0)','External Read-Only Policy · Workspace (v0)')} badge={t('与固定内核解耦 · 不改模型权重','Decoupled from frozen weights')}/>
+  <Box x={346} y={15} w={252} h={40} tone="purple" size={13} subSize={11} title="SKILL.md" sub={t('路由护栏规则（v0 为空）','Routing guardrails (empty in v0)')}
+   info={t('外置 Markdown 策略：决定哪些高风险餐盘禁止融合。v0 初始为空，后续 RSI 提出的 3 轮新规则均未通过验证门控而回滚。','Externalized Markdown guardrails controlling when blending is blocked. Empty in v0; all 3 RSI rule proposals were rewound.')}/>
+  <Box x={614} y={15} w={252} h={40} tone="purple" size={13} subSize={11} title="aliases.json" sub={t('食材同义词归一表','Food synonym mapping')}
+   info={t('将 Qwen 说出的口语食材名统一映射到训练集知识库的标准英文名，供 lookup_foods 检索使用。','Maps surface food names emitted by Qwen to canonical training KB keys during lookup_foods.')}/>
+  <Box x={882} y={15} w={296} h={40} tone="purple" size={13} subSize={11} title="calibration.json" sub={t('83 种拟合密度 + 步长 α = 0.12','83 fitted densities + α = 0.12')}
+   info={t('保存训练集最小二乘拟合的 83 种食材表观密度 (g/cm³)，以及五项营养各自的融合权重 α（v0 均为 0.12）。','Stores 83 training-fitted apparent densities (g/cm³) and per-target blending weights α (0.12 in v0).')}/>
 
-  <Photo x={46} y={46} w={144} h={96} src={window.DEMO_DATA.dishes[0].image}/>
-  <Line d="M190 94 H264" tone="blue"/>
-  <Line d="M118 142 V164" tone="blue"/>
-  <Box x={22} y={164} w={192} h={64} tone="blue" size={14.5} title={t('W2 营养回归专家','W2 regression expert')} sub={t('第 4 组 · DA3 绝对深度','Group 4 · Metric depth')}
-   info={t('固定权重的第 4 组模型（测试 PMAE 23.4558%）先从图片给出五项稳健基准预测 e ∈ ℝ⁵；它与负责调工具复核的 Qwen 组件职责严格解耦。','Frozen Group 4 regressor (23.4558% test PMAE) predicts the 5 baseline totals e ∈ ℝ⁵, decoupled from the tool-calling Qwen component.')}/>
-  <Line d="M118 228 V250" tone="blue"/>
-  <Tokens x={42} y={250} w={152} h={26} n={5} labels={['W','Cal','P','F','C']} tone="gray"/>
-  <Txt x={118} y={291} size={12.5} tone="gray">{t('专家基准初值  e ∈ ℝ⁵','Expert baseline  e ∈ ℝ⁵')}</Txt>
-  <Line d="M194 263 H238 V114 H264" tone="gray"/>
+  {/* Clean 4-step left-to-right causal pipeline */}
+  <Panel x={6} y={80} w={236} h={346} title={t('①  专家先算保底初值','①  Expert baseline')} badge="W2 · e ∈ ℝ⁵"/>
+  <Panel x={258} y={80} w={374} h={346} title={t('②  白盒工具再算一版配方','②  Tool-computed recipe')} badge="Pi-Core · 312 tok"/>
+  <Panel x={648} y={80} w={262} h={346} title={t('③  三道硬安检门控','③  Three safety gates')} badge={t('拦截高风险','Block unsafe')}/>
+  <Panel x={926} y={80} w={268} h={346} title={t('④  受控输出 (commit)','④  Constrained output')} badge="23.3585%"/>
 
-  <Box x={22} y={314} w={192} h={98} tone="teal" dashed size={13.5} title={t('离线几何与知识库证据','Cached geometry & food KB')} sub={t('SAM+DA3 体积 · 167 营养 / 83 密度','SAM+DA3 cm³ · 167 foods / 83 ρ')}
-   info={t('工具层直接读取的确定性外部数据源：① SAM ViT-H 掩码 + DA3 盘面拟合体积；② 仅从训练集统计的 167 种每 100g 营养均值与 83 种表观密度。','Deterministic evidence read by tools: (1) SAM ViT-H + DA3 RANSAC cm³ volume; (2) training-only KB with 167 nutrient profiles and 83 densities.')}/>
+  {/* Step 1: Photo -> W2 baseline (top track) & Pi-Agent review (bottom track) */}
+  <Photo x={48} y={128} w={152} h={104} src={window.DEMO_DATA.dishes[0].image}/>
+  <Txt x={124} y={248} size={12.5} tone="gray">{t('单张 RGB 食物照片','Single RGB dish photo')}</Txt>
+  <Line d="M124 260 V284" tone="blue"/>
+  <Box x={24} y={284} w={200} h={74} tone="blue" title={t('第 4 组专家 W2','Group 4 Expert W2')} sub={t('先给出稳健初值  e ∈ ℝ⁵','Baseline totals  e ∈ ℝ⁵')}
+   info={t('固定的第 4 组绝对深度模型（测试 PMAE 23.4558%）先算出一版整盘五项初值 e，全程作为安全保底线，绝不直接推翻。','Frozen Group 4 metric-depth regressor (23.4558% PMAE) computes the reliable baseline vector e, always kept as the fallback anchor.')}/>
+  <Pill x={44} y={376} w={160} h={30} tone="gray" size={12} text={t('安全保底线 · 始终保留','Always kept as fallback')}/>
 
-  {/* Panel 2: Pi-Core */}
-  <Box x={264} y={52} w={262} h={86} tone="navy" size={17} title="Qwen2.5-VL-7B (语义组件)" sub={t('看图识菜 + 估体积占比 · 禁报数','Visual naming & shares · No raw math')}
-   info={t('在 Pi-Agent 中退居“语义视觉观察员”：系统提示词仅 312 tokens（严控 <500），只负责辨认盘中食材、估计相对体积占比并发出单步 JSON 工具指令。','Acts strictly as a semantic observer under a 312-token (<500) system prompt: identifies visible foods, estimates volume shares, and emits 1 JSON tool call.')}/>
-  <Line d="M395 138 V176" tone="blue"/>
-  <Txt x={408} y={157} size={12.5} anchor="start" bold tone="blue">{t('单步 JSON 动作','1 JSON action')}</Txt>
-  <Box x={264} y={176} w={262} h={76} tone="blue" size={15} title={t('Session · 状态机与参数校验','Session · State & schema check')} sub={t('每轮限 1 动作 · 每图最多 7 步','1 call/turn · Max 7 steps/dish')}
-   info={t('极简确定性状态机：首步自动运行几何检查；严格校验工具名、字段合法性与占比求和 (=1)，拒绝非法调用并将报错原因拼回历史供模型修正。','Deterministic loop (≤7 steps including auto geometry): validates tool names, schema, and share sum (=1), returning structured errors on invalid calls.')}/>
-  <Line d="M395 252 V288" tone="blue"/>
-  <Box x={264} y={288} w={262} h={72} tone="gray" size={15} title={t('单图审计轨迹 · JSONL','Per-dish audit trace · JSONL')} sub={t('完整记录输入、观测、拦截与裁决','Logs calls, observations & gates')}
-   info={t('每道菜生成独立 JSONL 轨迹文件，支持下方 2,338 张图逐帧回放，也是外部验证器 verifier.py 离线重算的唯一依据。','Every dish writes a complete JSONL trajectory powering the 2,338-dish interactive replay below and offline verifier.py auditing.')}/>
-  <Pill x={276} y={380} w={238} h={28} tone="blue" text={t('内核代码与模型权重全程冻结','Frozen kernel code & LLM weights')}/>
+  {/* Photo feeds Step 2 Qwen; W2 baseline e routes cleanly along bottom gutter y=438 directly into Step 4 output box */}
+  <Line d="M200 176 H276" tone="blue"/>
+  <Line d="M224 321 H250 V438 H1060 V410" tone="blue" dashed/>
+  <Txt x={630} y={452} size={12} bold tone="blue">{t('保底主线：专家初值 e 始终直达最终裁决（未通过安检直接原样输出 e，零破坏风险）','Safety anchor: expert baseline e goes straight to final output (returned intact whenever any gate blocks)')}</Txt>
 
-  {/* Clean separated channels in Panel 2-3 gap (x=544..568): return dashed at x=551, dispatch solid at x=560 */}
-  <Line d="M526 214 H560 V84 H586" tone="teal"/>
-  <Line d="M560 174 H586" tone="teal"/>
-  <Line d="M560 264 H586" tone="teal"/>
-  <Line d="M560 214 V354 H586" tone="teal"/>
-  <Line d="M586 98 H551 V95 H526" tone="teal" dashed/>
-  <Line d="M586 188 H551 V95" tone="teal" dashed arrow={false}/>
-  <Line d="M586 278 H551 V188" tone="teal" dashed arrow={false}/>
+  {/* Step 2: Qwen semantic component -> sequential 3-tool recipe calculation */}
+  <Line d="M445 64 V80" tone="purple" dashed/>
+  <Box x={276} y={120} w={338} h={64} tone="navy" size={15} title="Pi-Core · Qwen2.5-VL-7B (语义观察员)" sub={t('仅看图识菜 + 估体积占比 · 严禁手写营养数字','Names visible foods & volume shares · No raw math')}
+   info={t('312-token 极简固定内核驱动的状态机（每图 ≤7 步）：Qwen 只负责识别菜品名称与相对体积占比，所有加减乘除全部交给下方确定性工具，杜绝大模型数字幻觉。','312-token fixed kernel (≤7 steps/dish): Qwen only identifies foods and volume shares while deterministic tools handle all arithmetic.')}/>
+  <Line d="M445 184 V206" tone="teal"/>
 
-  {[84,174,264,354].map((y,i)=><Box key={i} x={586} y={y-34} w={282} h={68} tone="teal" size={15} subSize={12} title={tools[i][0]} sub={tools[i][1]} info={tools[i][2]}/>)}
-  <Txt x={727} y={410} size={12} tone="teal">{t('实线：Session 分派执行   ·   虚线：观测结果回传 Qwen','Solid: Session dispatch   ·   Dashed: observation returned')}</Txt>
+  <Box x={276} y={206} w={338} h={52} tone="teal" size={14} subSize={12} title="1. inspect_geometry" sub={t('读取 SAM+DA3 缓存 → 整盘体积 V (cm³)','SAM + DA3 cache → plate volume V (cm³)')}
+   info={t('自动首步执行：给出食物前景掩码分数、RANSAC 盘面内点率以及盘面以上总体积 V (cm³)。','Runs automatically first: returns SAM mask score, RANSAC plane inlier ratio, and plate volume V (cm³).')}/>
+  <Line d="M445 258 V276" tone="teal"/>
+  <Box x={276} y={276} w={338} h={52} tone="teal" size={14} subSize={12} title="2. lookup_foods" sub={t('查训练集知识库 → 表观密度 ρ 与每 100g 营养','Training KB → apparent density ρ & per-100g macros')}
+   info={t('按 aliases.json 归一化名称，查询仅由训练集统计的 167 种营养档案与 83 种拟合密度（未命中允许换名重试 1 次）。','Queries training-only KB (167 nutrient profiles, 83 fitted densities) via aliases.json (at most 1 retry).')}/>
+  <Line d="M445 328 V346" tone="teal"/>
+  <Box x={276} y={346} w={338} h={62} tone="teal" size={14} subSize={12} title="3. check_recipe" sub={t('物理公式  V × 占比 × ρ → 算出白盒配方值  r ∈ ℝ⁵','Physics math  V × share × ρ → recipe estimate r ∈ ℝ⁵')}
+   info={t('完全确定性程序计算：各食材克数 = 总体积 × 体积占比 × 表观密度，再按每 100g 营养表汇总得到整盘白盒配方值 r。','Deterministic calculation: item grams = V × share × ρ, summed by per-100g profiles into recipe estimate r.')}/>
 
-  {/* Offline evidence connects neatly into Panel 3 bottom at y=438 without crossing ANY dispatch lines! */}
-  <Line d="M118 412 V438 H727 V432" tone="teal" dashed/>
+  {/* Step 2 -> Step 3 */}
+  <Line d="M614 377 H640 V260 H666" tone="teal"/>
+  <Line d="M779 64 V80" tone="purple" dashed/>
 
-  {/* Panel 4: 3 Safety Gates & Constrained Output */}
-  <Line d="M868 264 H894 V94 H920" tone="orange"/>
-  <Box x={920} y={48} w={256} h={92} tone="red" size={14.5} subSize={12} title={t('三道硬性安全安检门控','Three deterministic safety gates')} sub={t('①几何关(43) ②知识关(267) ③幅度关(37)','①Geometry(43) ②KB(267) ③Bounds(37)')}
-   info={t('506 张测试图逐关过滤：① 几何关（SAM<0.85 或盘面拟合不足，拦 43 张）；② 知识关（含未登录食材或缺拟合密度，拦 267 张）；③ 幅度关（营养热量守恒异常或偏离 W2 超 ±25%，拦 37 张）。仅 159 张放行融合。','Filters 506 test dishes: Gate 1 unreliable mask/plane (43 blocked); Gate 2 missing KB density (267 blocked); Gate 3 macro bounds or >25% shift from W2 (37 blocked) → 159 safe blends.')}/>
-  <Line d="M1048 140 V166" tone="orange"/>
-  <Box x={920} y={166} w={256} h={70} tone="orange" size={15} subSize={13.5} title={t('保守残差融合候选','Conservative residual blend')} sub="ŷ = e + α ⊙ (r − e)   (α = 0.12)"
-   info={t('仅对三关全过的样本生成融合候选：在 W2 专家初值 e 基础上，向白盒物理配方核算值 r 迈出 α=12% 的受控修正步长。','For dishes passing all 3 gates, nudges W2 baseline e by α=12% toward the physics-based recipe estimate r.')}/>
-  <Line d="M1048 236 V260" tone="orange"/>
-  <Line d="M868 354 H895 V293 H920" tone="teal"/>
-  <Box x={920} y={260} w={256} h={66} tone="orange" size={14.5} title={t('受约束裁决输出','Gated decision')} sub={t('放行 → blend  |  拦截 → 保底 W2','Pass → blend  |  Block → keep W2')}
-   info={t('任何一关未通过时强制锁定 keep_expert（零负向破坏风险）；通过安检时由 commit 确认融合并写入可解释理由。','Any gate failure locks output to W2 (zero downside corruption); passing dishes commit the verified blend with rationale.')}/>
-  <Line d="M1048 326 V348" tone="orange"/>
-  <Box x={920} y={348} w={256} h={66} tone="navy" size={14.5} title={t('整盘五项最终预测','Final 5 plate totals')} sub={t('第 6 组 · 测试 PMAE 23.3585%','Group 6 · Test PMAE 23.3585%')}
-   info={t('测试集 506 张总平均 PMAE 从第 4 组 W2 的 23.4558% 降至 23.3585%（5 项指标全线改善，零异常回退）。','Reduces 506-dish test mean PMAE from 23.4558% (Group 4 W2) to 23.3585% with improvements across all 5 targets and 0% fallback.')}/>
+  {/* Step 3: Three Clear Safety Gates */}
+  <Box x={666} y={120} w={226} h={76} tone="red" size={14} subSize={12} title={t('安检 ①  几何可靠关','Gate 1 · Geometry')} sub={t('SAM ≥ 0.85 & 盘面达标 · 拦 43 张','Mask ≥ 0.85 & plane · Blocks 43')}
+   info={t('若 SAM 前景分割不可靠或盘面拟合内点率不足 0.5，体积 V 本身不可信，直接拦截不融合。','Blocks blending when SAM mask quality or RANSAC plate plane fit is unreliable (43/506 test dishes).')}/>
+  <Line d="M779 196 V218" tone="red"/>
+  <Box x={666} y={218} w={226} h={76} tone="red" size={14} subSize={12} title={t('安检 ②  密度覆盖关','Gate 2 · KB coverage')} sub={t('全部食材均命中密度库 · 拦 267 张','All foods have fitted ρ · Blocks 267')}
+   info={t('只要盘中存在未收录或缺拟合密度的食材，白盒体积算重就残缺，直接拦截不融合。','Blocks blending if any visible ingredient lacks a fitted apparent density in the training KB (267/506 test dishes).')}/>
+  <Line d="M779 294 V316" tone="red"/>
+  <Box x={666} y={316} w={226} h={76} tone="red" size={14} subSize={12} title={t('安检 ③  物理幅度关','Gate 3 · Physical bounds')} sub={t('守恒无异常 & 偏离 ≤25% · 拦 37 张','Macro bounds & ≤25% shift · Blocks 37')}
+   info={t('检查三大营养素热值守恒且配方值相对 W2 偏移不超过 ±25%，拦住极端异常估计（37/506 张）。','Checks macronutrient energy consistency and caps shift vs. W2 at ±25% (blocks 37/506 test dishes).')}/>
 
-  {/* Bottom Panels: Workspace (5) + External Verifier (6) — Workspace feeds Session cleanly via left gutter x=254! */}
-  <Line d="M254 456 V214 H264" tone="purple" dashed/>
-  <Panel x={6} y={456} w={880} h={124} title={t('⑤  Workspace · 外置只读策略配置（与固定内核解耦）','⑤  Workspace · Externalized read-only policy files')} badge="v0 · Read-Only"/>
-  {files.map(([title,sub,info],i)=><Box key={title} x={22+i*286} y={496} w={270} h={68} title={title} sub={sub} info={info} tone="purple" size={14.5} subSize={12}/>)}
+  {/* Step 3 -> Step 4: Clean 2-way split (Block -> keep_expert, Pass -> blend) */}
+  <Line d="M892 178 H918 V164 H944" tone="gray"/>
+  <Line d="M892 354 H918 V274 H944" tone="orange"/>
 
-  <Line d="M526 324 H541 V446 H1048 V456" tone="teal" dashed/>
-  <Panel x={902} y={456} w={292} h={124} title={t('⑥  外部验证与 RSI','⑥  External verifier & RSI')} badge="verifier.py"/>
-  <Box x={920} y={496} w={256} h={68} tone="teal" size={14} subSize={12} title={t('独立重放校验 · 门控回滚','Deterministic replay & gate')} sub={t('96 图配对核验 · 切换视图看版本树','96-dish gate · See RSI tab')}
-   info={t('verifier.py 在进程外独立重放每条工具轨迹、复算融合公式，并在 96 张验证图上决定候选 Workspace 是晋升还是回滚至 v0。','Decoupled verifier.py replays tool math from scratch and enforces the 96-dish paired gate before any Workspace update can be promoted.')}/>
-  <Line d="M902 530 H886" tone="purple" dashed/>
+  <Box x={944} y={120} w={232} h={88} tone="gray" size={14.5} title={t('任一关拦截 (347 / 506)','Any gate blocks (347/506)')} sub={t('keep_expert → 原样输出  e','keep_expert → keep W2  e')}
+   info={t('347 张测试图未通过三道安检，系统锁定 keep_expert 原样输出第 4 组专家 W2，保证零异常回退。','347/506 test dishes stop at the gates and safely keep W2 intact (0% fallback rate).')}/>
+  <Box x={944} y={228} w={232} h={92} tone="orange" size={14.5} title={t('三关全过 (159 / 506)','All gates pass (159/506)')} sub="blend: ŷ = 0.88·e + 0.12·r"
+   info={t('仅对 159 张高置信餐盘执行保守残差融合（α=0.12），其中 105 张误差下降，并输出可读 JSONL 审计轨迹。','Blends only the 159 high-confidence dishes with α=0.12 toward recipe r (105 improved), logging full JSONL traces.')}/>
+  <Line d="M1060 208 V228" tone="gray" dashed arrow={false}/>
+  <Line d="M1060 320 V344" tone="orange"/>
+  <Box x={944} y={344} w={232} h={66} tone="navy" size={14.5} title={t('最终五项整盘预测','Final 5 plate totals')} sub={t('PMAE 23.4558% → 23.3585%','PMAE 23.4558% → 23.3585%')}
+   info={t('相比第 4 组 W2 (23.4558%)，第 6 组 Pi-Agent 五项指标全部改善，测试平均 PMAE 降至 23.3585%。','Improves all five targets over Group 4 W2 (23.4558% → 23.3585% mean PMAE).')}/>
  </>
 }
 
@@ -93,46 +81,44 @@ function Policy({en}){
  const data=window.PI_DATA
  const rounds=data?.rounds||[]
  return <>
-  <Panel x={6} y={6} w={282} h={378} title={t('①  父节点与分批反馈','①  Parent v0 & 3 batches')} badge="tree.jsonl"/>
-  <Panel x={304} y={6} w={522} h={378} title={t('②  Workspace 候选树 · 均从 v0 独立派生','②  Candidate branches · All forked from v0')} badge={t('拒绝链式漂移','Star branching')}/>
-  <Panel x={842} y={6} w={352} h={378} title={t('③  外部验证器 · verifier.py 重放','③  External verifier · verifier.py')} badge="96 Val Dishes"/>
+  <Panel x={6} y={6} w={274} h={370} title={t('①  冻结内核与初始 v0','①  Frozen core & root v0')} badge="tree.jsonl"/>
+  <Panel x={296} y={6} w={506} h={370} title={t('②  分批汇总训练轨迹 → 独立提出候选','②  Batch traces → independent proposals')} badge={t('均从 v0 分支','Forked from v0')}/>
+  <Panel x={818} y={6} w={376} h={370} title={t('③  外部验证器重放 → 未达标回滚','③  External verifier → rewind')} badge="96 Val Dishes"/>
 
-  <Box x={24} y={54} w={246} h={76} tone="blue" title="Pi-Core + W2 + Tools" sub={t('内核 312 tok · 权重与工具冻结','Frozen kernel, weights & tools')}
-   info={t('Pi 架构自进化铁律：RSI 严禁修改模型参数、工具代码与验证脚本，只允许提议新的 Workspace 文本/JSON 配置分支。','Core Pi principle: RSI never mutates LLM weights, tool code, or verifier logic—only proposes new Workspace config branches.')}/>
-  <Line d="M147 130 V166" tone="blue"/>
-  <Box x={24} y={166} w={246} h={80} tone="navy" title="Root v0 · α = [0.12 × 5]" sub={t('96 图门控 PMAE  26.8817%','96-dish gate PMAE  26.8817%')}
-   info={t('根节点 v0：五项融合步长全为 0.12，SKILL.md 无附加限制。由于后续候选均未过关，v1、v2、v3 在 tree.jsonl 中均以 v0 为直接父节点。','Root node v0: uniform α=0.12 and empty SKILL.md. Because no child passed the gate, v1, v2, and v3 all branch directly from parent v0.')}/>
-  <Line d="M147 246 V282" tone="blue"/>
-  <Box x={24} y={282} w={246} h={80} tone="gray" title={t('2,338 条训练轨迹汇总','2,338 training dish traces')} sub={t('三折批次 · 780 / 779 / 779 张','3 partitions · 780 / 779 / 779')}
-   info={t('绝不按单图噪声改策略：每跑完一整批（约 780 张图），才聚合可核算样本的残差最小二乘搜索新 α，并归纳高频受损模式写入 SKILL.md。','Never updates on single-dish noise: aggregates a full ~780-dish batch to fit per-target α via grid search and mine failure rules for SKILL.md.')}/>
+  <Box x={24} y={58} w={238} h={72} tone="blue" title="Pi-Core + W2 + Tools" sub={t('权重与工具全程冻结','Frozen weights & tools')}
+   info={t('RSI 严禁修改模型参数与工具代码，只允许提议新的外置 Workspace 配置文件（SKILL.md / calibration.json）。','RSI never mutates model weights or tool code—only proposes new external Workspace configs.')}/>
+  <Line d="M143 130 V166" tone="blue"/>
+  <Box x={24} y={166} w={238} h={76} tone="navy" title="Root v0 · α = 0.12" sub={t('96 图门控 PMAE 26.8817%','96-dish gate 26.8817%')}
+   info={t('初始策略 v0：五项步长均为 0.12，无额外限制规则。后续 v1、v2、v3 均直接从 v0 派生。','Initial policy v0: uniform α=0.12 and empty SKILL.md. All three proposals branch directly from v0.')}/>
+  <Line d="M143 242 V276" tone="blue"/>
+  <Box x={24} y={276} w={238} h={78} tone="gray" title={t('2,338 条训练反馈轨迹','2,338 training traces')} sub={t('分 3 批 · 780 / 779 / 779 张','3 batches · 780 / 779 / 779')}
+   info={t('按整批误差搜索最优步长 α 并归纳高受损拦截规则，避免单张图噪声干扰策略。','Aggregates full ~780-dish batches to search α and propose guardrail rules rather than reacting to single dishes.')}/>
 
-  <Line d="M270 206 H295 V94 H324" tone="purple"/>
-  <Line d="M295 206 H324" tone="purple"/>
-  <Line d="M295 206 V318 H324" tone="purple"/>
+  <Line d="M262 204 H288 V94 H316" tone="purple"/>
+  <Line d="M288 204 H316" tone="purple"/>
+  <Line d="M288 204 V314 H316" tone="purple"/>
   {rounds.map((r,i)=>{
-    const y=94+112*i
+    const y=94+110*i
     return <React.Fragment key={r.version}>
-      <Box x={324} y={y-41} w={482} h={82} tone="purple" size={15} subSize={13}
-       title={`${r.version} (parent: ${r.parent})  ·  `+(i===0?t('规则：重量冲突 >35% 保底 W2','Rule: mass conflict >35% → W2'):t('规则：多食材混合盘保底 W2','Rule: mixed plate → W2'))}
-       sub={'α = ['+r.alpha.map(a=>a.toFixed(2)).join(', ')+']   ·   '+t(`本批可校准 ${r.eligible}/${r.n_train} 张`,`${r.eligible}/${r.n_train} eligible`)}
-       info={t(`第 ${r.round} 轮候选 (${r.version})：在 ${r.eligible} 张通过三关的训练图上按五项分别搜索最优 α，并向 SKILL.md 写入一条拦截规则；aliases.json 无新增。`,`Round ${r.round} (${r.version}): searches 5 target-specific α weights on ${r.eligible} eligible dishes and appends 1 guardrail rule to SKILL.md.`)}/>
-      <Line d={`M806 ${y} H862`} tone="purple"/>
-      <Box x={862} y={y-41} w={312} h={82} tone="red" size={15} subSize={13}
+      <Box x={316} y={y-40} w={468} h={80} tone="purple" size={14.5} subSize={12.5}
+       title={`${r.version} (父节点 ${r.parent})  ·  `+(i===0?t('新增规则：重量冲突 >35% 保底 W2','Rule: mass conflict >35% → W2'):t('新增规则：多食材混合盘保底 W2','Rule: mixed plate → W2'))}
+       sub={'α = ['+r.alpha.map(a=>a.toFixed(2)).join(', ')+']  ·  '+t(`可校准 ${r.eligible}/${r.n_train} 张`,`${r.eligible}/${r.n_train} eligible`)}
+       info={t(`第 ${r.round} 轮候选 (${r.version})：在 ${r.eligible} 张通过安检的训练图上拟合五项步长 α，并向 SKILL.md 写入一条拦截规则。`,`Round ${r.round} (${r.version}): fits 5 α weights on ${r.eligible} eligible dishes and proposes 1 SKILL.md rule.`)}/>
+      <Line d={`M784 ${y} H838`} tone="purple"/>
+      <Box x={838} y={y-40} w={336} h={80} tone="red" size={14.5} subSize={12.5}
        title={`Gate PMAE  ${r.gate_pmae.toFixed(4)}%`}
        sub={t('未达标 · 回滚至 v0','Rejected · Rewind to v0')+`  (+${(r.gate_pmae-data.baseline.gate_pmae).toFixed(4)} pp)`}
-       info={t(`verifier.py 在固定 96 张验证图上独立重算：PMAE 比父版本 v0 (26.8817%) 上升 ${(r.gate_pmae-data.baseline.gate_pmae).toFixed(4)} pp，触发自动回滚，指针退回 v0。`,`verifier.py replay on 96 held-out validation dishes: PMAE rose by +${(r.gate_pmae-data.baseline.gate_pmae).toFixed(4)} pp vs v0, triggering automatic rewind.`)}/>
+       info={t(`独立验证器 verifier.py 在 96 张验证图重放：PMAE 比 v0 (26.8817%) 上升 ${(r.gate_pmae-data.baseline.gate_pmae).toFixed(4)} pp，自动拒绝并回滚至 v0。`,`verifier.py replay on 96 held-out dishes: PMAE rose +${(r.gate_pmae-data.baseline.gate_pmae).toFixed(4)} pp vs v0; rejected and rewound.`)}/>
     </React.Fragment>
   })}
 
-  <Line d="M1018 384 V416" tone="teal"/>
-  <Box x={842} y={416} w={352} h={86} tone="teal" size={14.5} subSize={12.5} title={t('verifier.py 双重硬门槛','verifier.py paired acceptance gate')} sub={t('轨迹重放一致 & ΔPMAE ≤ −0.05 pp & 回退 ≤ 5%','Exact replay + ΔPMAE ≤ −0.05 pp + fallback ≤ 5%')}
-   info={t('训练折残差分布与未见验证图存在偏移——独立门控成功拦住了过拟合更新，防止策略漂移。','Because W2 was already trained on the training split, batch residual statistics slightly overfit; the independent 96-dish gate prevented degradation.')}/>
-  <Line d="M842 459 H826" tone="teal"/>
-  <Box x={304} y={416} w={522} h={86} tone="orange" size={15} subSize={12.5} title={t('三轮候选全部回滚 · 最终锁定冻结 v0','All three candidates rewound · Freeze root v0')} sub={t('科学结论：验证门控防止了策略退化，测试集收益来自 v0 白盒工具核验','Takeaway: gate prevented policy drift; test gain comes purely from v0 tool auditing')}
-   info={t('如实报告负向演化结果：RSI 在该数据设定下起到“安全保险丝”而非额外刷分作用，绝不挑选未过门控的候选去碰测试集。','Honest reporting: RSI acted as a safety fuse rather than an extra score booster; only the gate-approved v0 was evaluated on test.')}/>
-  <Line d="M304 459 H288" tone="orange"/>
-  <Box x={6} y={416} w={282} h={86} tone="navy" size={15} subSize={13} title={t('测试集独立评测 · 506 张','Final test evaluation · 506 dishes')} sub={t('第 6 组 (v0) · PMAE 23.3585%','Group 6 (v0) · PMAE 23.3585%')}
-   info={t('冻结 v0 在 506 张测试图上融合 159 张、保留专家 347 张、异常回退 0 张，相比第 4 组 W2 (23.4558%) 平均 PMAE 下降 0.0973 pp。','Frozen v0 blends 159/506 test dishes (347 keep W2, 0 fallback), lowering mean PMAE from 23.4558% to 23.3585% (−0.0973 pp).')}/>
+  <Line d="M1006 376 V404" tone="teal"/>
+  <Box x={818} y={404} w={376} h={74} tone="teal" size={14} subSize={12} title={t('verifier.py 验收门槛','verifier.py paired gate')} sub={t('轨迹重放一致 & ΔPMAE ≤ −0.05 pp','Exact replay & ΔPMAE ≤ −0.05 pp')}
+   info={t('独立进程重算每条轨迹并校验验证集提升，拦住因训练折分布偏移带来的过拟合策略。','Out-of-process replay catches overfit batch updates before they can touch the test split.')}/>
+  <Line d="M818 441 H802" tone="teal"/>
+  <Box x={296} y={404} w={506} h={74} tone="orange" size={14.5} subSize={12} title={t('三轮候选全部回滚 · 锁定冻结 v0','All 3 proposals rewound · Freeze v0')} sub={t('验证门控起到“安全保险丝”作用，杜绝策略漂移','Gate acts as a safety fuse preventing policy drift')}/>
+  <Line d="M296 441 H280" tone="orange"/>
+  <Box x={6} y={404} w={274} h={74} tone="navy" size={14.5} subSize={12.5} title={t('最终测试集评测 (506 张)','Test evaluation (506 dishes)')} sub={t('第 6 组 (v0) · PMAE 23.3585%','Group 6 (v0) · PMAE 23.3585%')}/>
  </>
 }
 
@@ -140,19 +126,19 @@ export default function PiFigure({en,initialMode=0}){
  const [mode,setMode]=useState(initialMode)
  const t=(a,b)=>en?b:a
  return <Figure {...{en,mode}} onMode={setMode}
-  modes={[t('单图受控工具环 (Pi-Loop)','Per-Dish Pi-Loop'),t('RSI 版本树与独立验证器','RSI Tree & Verifier')]}
-  title={mode?t('任务三极限挑战 · 第 6 组：RSI 策略演化与外部验证器 (tree.jsonl + verifier.py)','Task 3 Challenge · Group 6: Branching RSI Tree & External Verifier'):t('任务三极限挑战 · 第 6 组：Pi-Agent 极简内核 + 四原子工具 + 三道门控','Task 3 Challenge · Group 6: Pi-Agent Minimal Kernel, 4 Tools & 3 Gates')}
-  subtitle={mode?t('只演化外置 Workspace 文件；三轮候选均从 v0 独立分支并经 96 图配对重放回滚','Mutates external Workspace files only; v1–v3 branch from v0 and rewind under 96-dish paired replay'):t('312-token 极简内核调度 Qwen 语义观察与程序化物理体积密度核算，受控修正第 4 组专家 W2','312-token fixed kernel pairs Qwen visual semantics with deterministic cm³×density math to audit Group 4 W2')}
+  modes={[t('单图决策流水线 (Pi-Loop)','Per-Dish Pipeline'),t('RSI 策略验证与回滚','RSI Gate & Rewind')]}
+  title={mode?t('任务三极限挑战 · 第 6 组：RSI 策略验证与回滚闭环','Task 3 Challenge · Group 6: RSI Policy Gate & Rewind'):t('任务三极限挑战 · 第 6 组：Pi-Agent 白盒复核与受控融合','Task 3 Challenge · Group 6: Pi-Agent White-Box Audit & Gated Blend')}
+  subtitle={mode?t('仅更新外置 Workspace 配置；三轮候选均从 v0 分支并经 96 图独立验证回滚','Mutates external Workspace only; v1–v3 branch from v0 and rewind under 96-dish verification'):t('W2 先算保底初值 e → Qwen 调工具查表算白盒配方 r → 过三道安检才融合 12%，不过关直接保底 e','W2 computes fallback e → Qwen calls deterministic tools for recipe r → 3 safety gates allow 12% blend or keep e')}
   delta={mode
-   ?t('相比无门控自更新 Agent：将策略限制在 3 个只读文件，由进程外 verifier.py 在 96 张验证图上确定性重放；三轮候选 (+0.015~+0.033 pp) 均被诚实回滚至 v0，杜绝策略漂移。','vs. Unchecked self-modifying agents: restricts updates to 3 Workspace files audited out-of-process by verifier.py on 96 dishes; all 3 overfit branches safely rewound to v0.')
-   :t('相比第 4 组黑盒专家 W2 (23.4558%)：Qwen 只认菜估占比、工具查表算克数，经三道硬门控筛出 159/506 张高置信餐盘做 α=0.12 保守融合，测试 PMAE 降至 23.3585%。','vs. Group 4 black-box W2 (23.4558%): Qwen names foods while tools compute cm³×density math across 3 safety gates (159/506 blended), reaching 23.3585% test PMAE.')}
-  height={mode?516:592}
+   ?t('核心逻辑：绝不让 Agent 在无监督下改自己代码；只演化 3 个外置配置文件并由外部 verifier.py 重放验收。三轮候选均未达标，全部诚实回滚至 v0。','Core logic: only 3 external config files may evolve, audited out-of-process by verifier.py. All 3 candidates failed the 96-dish gate and rewound to v0.')
+   :t('核心逻辑：大模型只负责“看图识菜与估占比”，物理加减乘除全交确定性工具，再经三道硬安检过滤掉 347 张高风险餐盘，仅对 159 张高置信样本融合 12%，PMAE 降至 23.3585%。','Core logic: Qwen handles visual naming/shares while tools do deterministic math; 3 hard gates filter 347 risky dishes and safely blend 159 (23.4558% → 23.3585%).')}
+  height={mode?490:466}
   legend={mode
-   ?[['blue',t('固定内核与根节点','Frozen core & root v0')],['purple',t('Workspace 候选分支','Candidate branches')],['red',t('未过门控回滚','Rejected & rewound')],['teal',t('外部独立验证器','External verifier')]]
-   :[['blue',t('固定内核 / W2 专家','Fixed core & W2')],['teal',t('原子工具 / 证据 / 验证','Tools & verifier')],['orange',t('保守残差融合','Residual blend')],['red',t('三道硬安检','3 safety gates')],['purple',t('外置只读 Workspace','Workspace policy')]]}
+   ?[['blue',t('固定内核与工具','Frozen core & tools')],['purple',t('Workspace 候选','Workspace proposals')],['red',t('未达标回滚','Rejected & rewound')],['teal',t('外部验证器','External verifier')]]
+   :[['blue',t('W2 保底主线','W2 fallback path')],['teal',t('确定性白盒工具','Deterministic tools')],['red',t('三道硬安检','3 safety gates')],['orange',t('保守残差融合','Conservative blend')],['purple',t('外置只读策略','Read-only policy')]]}
   intro={mode
-   ?t('点选 v1–v3 候选分支或右侧红色回滚节点，可查看每轮搜索出的五项 α 权重、新增 SKILL.md 规则及在 96 张验证图上的精确 PMAE 差值。','Click v1–v3 branches or red rejection boxes to inspect searched α vectors, proposed SKILL.md rules, and paired 96-dish PMAE deltas.')
-   :t('点选任一模块查看 Pi 四大设计支柱（312-token 极简内核、4 个正交工具、三道硬安检门控、外置只读 Workspace）；下滑可逐帧回放 2,338 张真实训练轨迹。','Click any block to inspect the four Pi pillars (312-token kernel, 4 orthogonal tools, 3 safety gates, read-only Workspace); scroll down to replay 2,338 dish traces.')}>
+   ?t('点选 v1–v3 候选或红色回滚节点查看每轮搜索出的权重与 96 图验证差值。','Click v1–v3 candidates or red rewind boxes to inspect searched α weights and 96-dish gate deltas.')
+   :t('按 ①→②→③→④ 从左到右阅读：先由 W2 算保底初值 e，再由 Qwen 调 3 个工具算出白盒配方 r，三道安检全过才执行 12% 融合；下方可逐帧回放 2,338 张真实轨迹。','Read left to right (①→④): W2 sets fallback e, Qwen runs 3 deterministic tools for recipe r, and only dishes passing all 3 gates blend by 12%.')}>
   {mode?<Policy en={en}/>:<Inference en={en}/>}
  </Figure>
 }
