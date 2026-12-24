@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react'
-import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, Eye, EyeOff, Highlighter, Shuffle, RotateCcw } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Eye, EyeOff, Highlighter, Shuffle } from 'lucide-react'
 import './play.css'
 
 const fields = ['total_weight_g', 'total_calories_kcal', 'protein_g', 'fat_g', 'carbohydrate_g']
@@ -7,6 +7,17 @@ const units = ['g', 'kcal', 'g', 'g', 'g']
 const labels = en => en ? ['Weight', 'Calories', 'Protein', 'Fat', 'Carbs'] : ['总重量', '热量', '蛋白质', '脂肪', '碳水']
 const text = x => typeof x === 'string' && x.trim() ? x.trim() : '—'
 const fmt = (x, places = 1) => Number.isFinite(x) ? x.toFixed(places) : '—'
+const fmtDiff = (pred, truth, places = 1) => {
+  if (!Number.isFinite(pred) || !Number.isFinite(truth)) return '—'
+  const d = pred - truth
+  return (d > 0 ? '+' : '') + d.toFixed(places)
+}
+const diffTone = (pred, truth) => {
+  if (!Number.isFinite(pred) || !Number.isFinite(truth)) return ''
+  const err = Math.abs(pred - truth)
+  const rel = err / Math.max(Math.abs(truth), 1)
+  return (err <= 2 || rel <= 0.12) ? 'pg-diff-good' : (rel >= 0.45 && err > 8) ? 'pg-diff-far' : ''
+}
 const sentence = x => {
   const s = text(x).replace(/\s+([.,!?])/g, '$1').replace(/\s+-\s+/g, '-')
   return s.charAt(0).toUpperCase() + s.slice(1)
@@ -70,13 +81,6 @@ function Choose({ title, value, onChange, options }) {
   </label>
 }
 
-function Modes({ options, active, setActive, title }) {
-  return <div className="pg-modes" role="group" aria-label={title}>
-    {options.map((name, i) => <button key={i} aria-pressed={active === i}
-      onClick={() => setActive(i)}>{name}</button>)}
-  </div>
-}
-
 const stop = new Set('a the an on of in is with made on to at for and from are some it there its by served has topped'.split(' '))
 function Captions({ en, item, rl }) {
   const names = rl
@@ -126,12 +130,50 @@ function Captions({ en, item, rl }) {
   </>
 }
 
+function mergeIngredients(predItems = [], truthItems = []) {
+  const map = new Map()
+  const add = (list, side) => {
+    for (const row of list) {
+      const key = String(row?.name || '').trim().toLowerCase()
+      if (!key) continue
+      const entry = map.get(key) || { name: key, pred: 0, truth: 0, hasPred: false, hasTruth: false }
+      const w = Number.isFinite(row?.weight_g) ? row.weight_g : 0
+      entry[side] += w
+      if (side === 'pred') entry.hasPred = true
+      else entry.hasTruth = true
+      map.set(key, entry)
+    }
+  }
+  add(predItems, 'pred')
+  add(truthItems, 'truth')
+  return [...map.values()].sort((a, b) => Math.max(b.pred, b.truth) - Math.max(a.pred, a.truth))
+}
+
+function PlateCompare({ en, pred, truth }) {
+  return <div className="pg-compare">
+    <div className="pg-quad pg-muted">
+      <span>{en ? 'Plate total' : '整盘指标'}</span>
+      <span>{en ? 'Predicted' : '预测'}</span>
+      <span>{en ? 'Truth' : '标注'}</span>
+      <span>{en ? 'Diff' : '差距'}</span>
+    </div>
+    {[1, 0, 2, 3, 4].map(i => {
+      const f = fields[i], p = pred?.[f], g = truth?.[f], u = units[i]
+      return <div key={f} className="pg-quad">
+        <span>{labels(en)[i]} <small>{u}</small></span>
+        <b>{fmt(p)}</b>
+        <span>{fmt(g)}</span>
+        <span className={'pg-diff ' + diffTone(p, g)}>{fmtDiff(p, g)}</span>
+      </div>
+    })}
+  </div>
+}
+
 function Ingredients({ en, item }) {
   const [model, setModel] = useState('8')
-  const [view, setView] = useState(0)
-  const sample = (view === 1 ? item.target : item.task2?.[model]) || {}
-  const items = Array.isArray(sample.items) ? sample.items : []
-  const max = Math.max(1, ...items.map(z => Number.isFinite(z?.weight_g) ? z.weight_g : 0))
+  const pred = item.task2?.[model] || {}
+  const truth = item.target || {}
+  const merged = mergeIngredients(pred.items, truth.items)
   const choices = en ? {
     1: 'ViT + Transformer · JSON',
     2: 'ViT + Transformer · Dual heads',
@@ -153,117 +195,44 @@ function Ingredients({ en, item }) {
   }
   const backbone = model === '1' || model === '2' ? 'ViT + Transformer' : 'Qwen2.5-VL-3B'
   return <>
-    <Modes title={en ? 'Display' : '展示方式'} options={en ? ['Prediction', 'Ground truth', 'JSON'] : ['模型预测', '真实标注', 'JSON']}
-      active={view} setActive={setView}/>
-    <div className="pg-model">
-      {view === 1 ? <span className="pg-line"><Check size={16}/>Nutrition5k · {en ? 'Annotation' : '真实标注'}</span>
-        : <Choose value={model} title={en ? 'Model' : '模型选择'} onChange={setModel} options={choices} />}
-      <span>{view === 1 ? '' : backbone}</span>
+    <div className="pg-model pg-model-top">
+      <Choose value={model} title={en ? 'Model' : '模型选择'} onChange={setModel} options={choices} />
+      <span>{backbone}</span>
     </div>
-    {view === 2 ? <pre className="pg-json" tabIndex={0}>{JSON.stringify(sample, null, 2)}</pre> : <>
-      <div className="pg-row pg-muted"><span>{en ? 'Ingredients' : '食材清单'} · {items.length}</span>
-        <span>{en ? 'Weight' : '重量'}</span></div>
-      <div className="pg-bars" key={model + view + item.id} tabIndex={items.length > 5 ? 0 : undefined}>
-        {items.map((z,i) => <div key={i} className="pg-bar">
-          <span lang="en">{text(z?.name)}</span>
-          <i><span style={{ width: (Number.isFinite(z?.weight_g) ? Math.max(0,z.weight_g / max * 100) : 0) + '%' }}/></i>
-          <span>{fmt(z?.weight_g)} g</span>
-        </div>)}
-        {!items.length && <p>{en ? 'No items recorded' : '暂无食材记录'}</p>}
-      </div>
-      <div className="pg-big"><strong>{fmt(sample.total_calories_kcal)}</strong> kcal
-        <span>{en ? 'Total' : '整盘'} &nbsp;{fmt(sample.total_weight_g)} g</span>
-      </div>
-      <div className="pg-macros">{fields.slice(2).map((f,i) =>
-        <div key={f}><span>{labels(en)[i+2]}</span><b>{fmt(sample[f])} g</b></div>)}
-      </div>
-      <small className="pg-note">{view === 1 ? (en ? 'Recorded weights and nutrition for this plate.' : '该样本记录的食材重量及整盘营养值。')
-        : (model === '1' || model === '3' || model === '4')
-          ? (en ? 'Autoregressive JSON generation outputs names and numbers together.' : '该组直接由语言头自回归生成 JSON 中的名称与数字。')
-          : (en ? 'Item weights and plate totals are predicted independently by dual regression heads.' : '单项重量与整盘总量由两个回归头独立预测。')}</small>
-    </>}
+    <div className="pg-quad pg-muted">
+      <span>{en ? 'Ingredients' : '食材'} · {merged.length}</span>
+      <span>{en ? 'Pred (g)' : '预测 (g)'}</span>
+      <span>{en ? 'Truth (g)' : '标注 (g)'}</span>
+      <span>{en ? 'Diff (g)' : '差距 (g)'}</span>
+    </div>
+    <div className="pg-ing-list" key={model + item.id} tabIndex={merged.length > 5 ? 0 : undefined}>
+      {merged.map(row => {
+        const tone = (!row.hasPred || !row.hasTruth) ? 'pg-diff-far' : diffTone(row.pred, row.truth)
+        return <div key={row.name} className="pg-quad">
+          <span className="pg-ing-name" lang="en">{row.name}</span>
+          <b>{row.hasPred ? fmt(row.pred) : '—'}</b>
+          <span>{row.hasTruth ? fmt(row.truth) : '—'}</span>
+          <span className={'pg-diff ' + tone}>{fmtDiff(row.pred, row.truth)}</span>
+        </div>
+      })}
+      {!merged.length && <p className="pg-muted">{en ? 'No items recorded' : '暂无食材记录'}</p>}
+    </div>
+    <PlateCompare en={en} pred={pred} truth={truth} />
   </>
 }
 
-function AgentEvidence({ en, item }) {
-  const pi = item.pi || {}
-  const trace = Array.isArray(pi.trace) ? pi.trace : []
-  const notes = {
-    inspect_geometry: en ? 'Geometry' : '几何检查',
-    lookup_foods: en ? 'Food lookup' : '知识库检索',
-    check_recipe: en ? 'Recipe estimate' : '配方核算',
-    commit: en ? 'Final decision' : '提交决策'
-  }
-  const blend = pi.status === 'blend'
-  const initial = item.task3_challenge?.['4']?.total_calories_kcal
-  const final = item.task3_challenge?.['6']?.total_calories_kcal
-  const decision = blend ? (en ? 'Blend estimates' : '融合配方估算') : (en ? 'Keep expert' : '保留专家预测')
-  return <div className="pg-agent">
-    <div className="pg-model"><b>{en ? 'Group 6 · Pi-Agent' : '第 6 组 · Pi-Agent'}</b><span>{en ? 'Saved calls' : '实际调用'} · {trace.length}</span></div>
-    {trace.map(({ action:a = {}, result:r = {} },i) => {
-      const tool = a.tool
-      let summary
-      if (tool === 'inspect_geometry') summary = fmt(r.volume_cm3) + ' cm³'
-      if (tool === 'lookup_foods') summary = a.names?.join(', ')
-      if (tool === 'check_recipe') summary = r.blocked?.length ? (en ? 'Blocked' : '未通过约束') : fmt(r.recipe?.[1]) + ' kcal'
-      if (tool === 'commit') summary = decision
-      return <details className="pg-tool" key={item.id + '-' + i}>
-        <summary><span>{ordinal(i+1)}</span><b>{notes[tool] || tool}</b>
-          <span>{summary}</span><ChevronDown size={15}/></summary>
-        <pre className="pg-json" tabIndex={0}>{JSON.stringify({ action:a, result:r }, null, 2)}</pre>
-      </details>
-    })}
-    <div className="pg-route"><span>{en ? 'G4 · W2' : '第 4 组 W2'}</span>{fmt(initial)} <ArrowUpRight size={16}/>
-      <span>{en ? 'G6 · Pi-Agent' : '第 6 组 Pi-Agent'}</span><b>{fmt(final)} kcal</b></div>
-    <p className="pg-reason" lang="en">{text(pi.reason)}</p>
-    <small className="pg-note">{en ? 'Recorded model rationale · read alongside the tool outputs.' : '以上为模型给出的决策理由，可展开各步核对实际返回值。'}</small>
-  </div>
-}
-
-function Challenge({ en, item }) {
-  const [guess, setGuess] = useState(350)
-  const [revealed, setRevealed] = useState(false)
-  const actual = item.target?.total_calories_kcal
-  return <div className="pg-challenge">
-    <h3>{en ? 'How many calories are on this plate?' : '这一盘有多少千卡？'}</h3>
-    {!revealed ? <>
-      <div className="pg-big"><strong>{guess}</strong> kcal</div>
-      <input type="range" min="0" max="1200" step="5" value={guess} aria-label={en ? 'Your calorie estimate' : '你的热量估计'}
-        aria-valuetext={guess + ' kcal'} onChange={e => setGuess(Number(e.target.value))}/>
-      <div className="pg-row pg-muted"><span>0</span><span>1,200 kcal</span></div>
-      <button className="pg-button" onClick={() => setRevealed(true)}>{en ? 'Reveal answer' : '揭晓答案'} <ArrowRight size={17}/></button>
-    </> : <div aria-live="polite">
-      <div className="pg-triple pg-muted"><span>{en ? 'Source' : '来源'}</span><span>{en ? 'Calories' : '热量'}</span><span>{en ? 'Abs. error' : '绝对误差'}</span></div>
-      {[[en ? 'You' : '你的估计',guess], [en ? 'G4 · W2' : '第 4 组 W2',item.task3_challenge?.['4']?.total_calories_kcal],[en ? 'G6 · Pi-Agent' : '第 6 组 Pi-Agent',item.task3_challenge?.['6']?.total_calories_kcal],
-        [en ? 'Ground truth' : '真实标注',actual]].map(([name, value],i) =>
-        <div className={'pg-triple' + (i===3 ? ' pg-answer' : '')} key={name}>
-          <b>{name}</b><span>{fmt(value)} kcal</span>
-          <span>{i===3 ? '—' : fmt(Math.abs(value - actual)) + ' kcal'}</span>
-        </div>)}
-      <button className="pg-button" onClick={() => setRevealed(false)}><RotateCcw size={16}/>{en ? 'Try again' : '重新估计'}</button>
-    </div>}
-  </div>
-}
-
 function Nutrition({ en, item }) {
-  const [view, setView] = useState(0)
   const [model, setModel] = useState('6')
   const selected = item.task3_challenge?.[model]
   const choices = en ? {1:'RGB baseline', 2:'RGB continued', 3:'Relative depth', 4:'Metric depth · W2', 5:'Spatial volume', 6:'Pi-Agent + RSI'} :
     {1:'纯 RGB 基线', 2:'纯 RGB 续训', 3:'相对深度', 4:'绝对深度 · W2', 5:'空间体积融合', 6:'Pi-Agent + RSI'}
   return <>
-    <Modes options={en ? ['Compare', 'Pi-Agent', 'Your guess'] : ['结果对比', 'Pi-Agent', '猜热量']}
-      title={en ? 'Challenge display' : '任务三极限挑战视图'} active={view} setActive={setView}/>
-    {view === 0 ? <>
-      <div className="pg-model">
-        <Choose title={en ? 'Model' : '模型选择'} options={choices} value={model} onChange={setModel}/>
-        <span>{model==='6'?(item.pi.status==='blend'?(en?'Blended':'已融合'):(en?'Kept expert':'沿用专家')):'Qwen2.5-VL-7B'}</span>
-      </div>
-      <div className="pg-triple pg-muted"><span>{en ? 'Measure' : '指标'}</span><span>{en ? 'Predicted' : '预测值'}</span><span>{en ? 'Ground truth' : '真实标注'}</span></div>
-      {[1,0,2,3,4].map(i => <div key={i} className="pg-triple"><span>{labels(en)[i]}</span>
-        <b>{fmt(selected?.[fields[i]])} {units[i]}</b><span>{fmt(item.target?.[fields[i]])} {units[i]}</span></div>)}
-      <small className="pg-note">{en ? 'Test image · all models received a single RGB photograph.' : '同一张测试图，所有模型推理时均仅输入单张 RGB 照片。'}</small>
-    </> : view === 1 ? <AgentEvidence en={en} item={item}/> : <Challenge key={item.id} en={en} item={item}/>}
+    <div className="pg-model pg-model-top">
+      <Choose title={en ? 'Model' : '模型选择'} options={choices} value={model} onChange={setModel}/>
+      <span>{model==='6'?(item.pi.status==='blend'?(en?'Blended':'已融合'):(en?'Kept expert':'沿用专家')):'Qwen2.5-VL-7B'}</span>
+    </div>
+    <PlateCompare en={en} pred={selected} truth={item.target} />
+    <small className="pg-note">{en ? 'Single RGB photograph input at test time.' : '所有模型推理时均仅输入单张 RGB 照片。'}</small>
   </>
 }
 

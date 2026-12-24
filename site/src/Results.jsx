@@ -4,7 +4,7 @@ import './results.css'
 
 const tasks = [
   {
-    id: 'task1', name: ['任务一', 'Task 1'], dataset: 'Food500Cap', n: '4,938', metric: 'CIDEr-D',
+    id: 'task1', name: ['任务一', 'Task 1'], dataset: 'Food500Cap', n: '4,938', metric: 'all_text',
     models: [
       ['R1', 'ResNet-101 + GRU', 'ResNet-101 + GRU'],
       ['R2', '7×7 空间注意力 + GRU', '7×7 Spatial Attn + GRU'],
@@ -34,7 +34,7 @@ const tasks = [
     ]
   },
   {
-    id: 'task3_rl', name: ['任务三强化学习', 'Task 3 · RL'], dataset: 'Food500Cap', n: '4,938', metric: 'CIDEr-D',
+    id: 'task3_rl', name: ['任务三强化学习', 'Task 3 · RL'], dataset: 'Food500Cap', n: '4,938', metric: 'all_text',
     models: [
       ['Base', '监督训练基线', 'Supervised baseline'],
       ['GRPO-1', '单一奖励 +GRPO', 'Single reward +GRPO'],
@@ -72,6 +72,9 @@ const fields = [
 const textMetrics = ['BLEU-1','BLEU-2','BLEU-3','BLEU-4','METEOR','ROUGE-L','CIDEr-D','SPICE']
 
 function groupColumns(kind, task, en) {
+  if (kind === 'all_text') {
+    return textMetrics.map(id => ({ id, name: id, unit: '×100', digits: 2 }))
+  }
   const cols = []
   if (task === 1 && (kind === 'all_mae' || kind === 'all_mse')) {
     const isMse = kind === 'all_mse'
@@ -99,14 +102,20 @@ function metricsFor(task, en) {
   function add(id, name, unit = '', digits = 2, lower = false, group = false) {
     options.push({ id, name, unit, digits, lower, group })
   }
+  if (task === 0 || task === 2) {
+    add('all_text', en ? 'Text metrics' : '文本指标', '', 2, false, true)
+  }
   if (task === 1) {
     add('f1', en ? 'Ingredient F1' : '食材 F1', '', 4)
   }
   if (task === 1 || task === 3) {
-    add('pmae', en ? 'Total Mean PMAE' : '五项平均 PMAE', '%', 4, true)
-    add('all_mae', en ? 'All MAE (Full table)' : '全部 MAE（各项全列）', '', 2, true, true)
-    add('all_mse', en ? 'All MSE (Full table)' : '全部 MSE（各项全列）', '', 1, true, true)
-    add('all_pmae', en ? 'All PMAE (Per target)' : '各项 PMAE（五项全列）', '%', 2, true, true)
+    add('pmae', en ? 'Total PMAE' : '五项平均 PMAE', '%', 4, true)
+    add('all_mae', 'MAE', '', 2, true, true)
+    add('all_mse', 'MSE', '', 1, true, true)
+    add('all_pmae', en ? 'Per-target PMAE' : '分项 PMAE', '%', 2, true, true)
+  }
+  if (task === 1) {
+    add('all_text', en ? 'Text metrics' : '文本指标', '', 2, false, true)
   }
   if (task !== 3) textMetrics.forEach(id => add(id, id))
   return options
@@ -173,10 +182,9 @@ export default function Results({ en }) {
   const colStats = cols.map(c => {
     const first = scores[baseline][c.id]
     const vals = baseRows.map(r => r.all[c.id] - (delta ? first : 0))
-    const best = Math.min(...vals)
-    // Robust 2nd-largest cap so extreme outliers (e.g. G1 pure-JSON calorie MSE) do not flatten valid bars
+    const best = (metric.lower ? Math.min : Math.max)(...vals)
     const sortedAbs = [...vals.map(Math.abs)].sort((a, b) => a - b)
-    const refMax = sortedAbs.length > 2 && sortedAbs.at(-1) > sortedAbs.at(-2) * 5
+    const refMax = metric.lower && sortedAbs.length > 2 && sortedAbs.at(-1) > sortedAbs.at(-2) * 5
       ? sortedAbs.at(-2)
       : (sortedAbs.at(-1) || 1)
     return { first, vals, best, cap: Math.max(refMax, 1e-6) }
@@ -191,12 +199,12 @@ export default function Results({ en }) {
   const Arrow = metric.lower ? ArrowDown : ArrowUp
   const unit = delta && metric.unit === '%' ? (en ? 'pp' : '百分点') : metric.unit
   const direction = metric.lower ? (en ? 'Lower is better' : '越低越好') : (en ? 'Higher is better' : '越高越好')
-  const caption = textMetrics.includes(metric.id) ? ' × 100' : ''
-  const quickPills = task === 1
-    ? [['f1', en ? 'F1' : '食材 F1'], ['pmae', en ? 'Total PMAE' : '总 PMAE'], ['all_mae', en ? 'All MAE' : '全部 MAE'], ['all_mse', en ? 'All MSE' : '全部 MSE']]
-    : task === 3
-      ? [['pmae', en ? 'Total PMAE' : '总 PMAE'], ['all_mae', en ? 'All MAE' : '全部 MAE'], ['all_mse', en ? 'All MSE' : '全部 MSE'], ['all_pmae', en ? 'Per-target PMAE' : '分项 PMAE']]
-      : null
+  const caption = (textMetrics.includes(metric.id) || metric.id === 'all_text') ? ' × 100' : ''
+  const quickPills = task === 0 || task === 2
+    ? [['all_text', en ? 'Text metrics' : '文本指标'], ['CIDEr-D', 'CIDEr-D'], ['SPICE', 'SPICE'], ['BLEU-4', 'BLEU-4']]
+    : task === 1
+      ? [['f1', en ? 'F1' : '食材 F1'], ['pmae', en ? 'Total PMAE' : '五项平均 PMAE'], ['all_mae', 'MAE'], ['all_mse', 'MSE'], ['all_text', en ? 'Text metrics' : '文本指标']]
+      : [['pmae', en ? 'Total PMAE' : '五项平均 PMAE'], ['all_mae', 'MAE'], ['all_mse', 'MSE'], ['all_pmae', en ? 'Per-target PMAE' : '分项 PMAE']]
 
   return <section className="res-panel" id="results" data-task={task} aria-labelledby="res-heading">
     <div className="wrap">
@@ -226,9 +234,9 @@ export default function Results({ en }) {
         </div>
       </div>
 
-      {quickPills && <div className="res-quick" role="group" aria-label={en ? 'Metric view' : '快捷切换指标视图'}>
+      <div className="res-quick" role="group" aria-label={en ? 'Metric view' : '切换指标视图'}>
         {quickPills.map(([id, label]) => <button key={id} aria-pressed={metric.id === id} onClick={() => setMetricId(id)}>{label}</button>)}
-      </div>}
+      </div>
 
       <div className="res-meta">
         <strong>{current.dataset}</strong><span>·</span>
@@ -240,7 +248,7 @@ export default function Results({ en }) {
 
       {isGroup ? (
         <div className="res-matrix-wrap">
-          <table className="res-matrix" aria-label={taskName + ' · ' + metric.name}>
+          <table className={'res-matrix' + (cols.length >= 7 ? ' res-matrix-wide' : '')} aria-label={taskName + ' · ' + metric.name}>
             <thead>
               <tr>
                 <th>{en ? 'Model' : '模型'}</th>
@@ -258,8 +266,10 @@ export default function Results({ en }) {
                   const isBest = val === st.best
                   const pct = Math.min(100, Math.abs(val) / st.cap * 100)
                   return <td key={c.id} className={isBest ? 'res-cell-best' : ''}>
-                    <div className="res-cell-val">{fmtNum(val, c.digits, delta)}</div>
-                    <div className="res-cell-bar" aria-hidden="true"><i style={{width: pct + '%'}}/></div>
+                    <div className="res-cell-box">
+                      <div className="res-cell-val">{fmtNum(val, c.digits, delta)}</div>
+                      <div className="res-cell-bar" aria-hidden="true"><i style={{width: pct + '%'}}/></div>
+                    </div>
                   </td>
                 })}
               </tr>)}
@@ -292,7 +302,7 @@ export default function Results({ en }) {
       )}
 
       <div className="res-foot">
-        <span className="res-key"><i/>{isGroup ? (en ? 'Best in each column' : '每列该项最优') : (en ? 'Best on this metric' : '该指标最优')}</span>
+        <span className="res-key"><i/>{isGroup ? (en ? 'Best in each column' : '每列最优') : (en ? 'Best on this metric' : '该指标最优')}</span>
         <p><Info size={15} />{current.note[lang]}</p>
       </div>
     </div>
