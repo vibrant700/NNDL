@@ -1,26 +1,35 @@
 import React,{useState,useEffect,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
-import {Sun,Moon, Github, ArrowDown, ArrowUp, ArrowUpRight, ScanText,ChartNoAxesColumn,Leaf, Menu,X, CirclePlay, CirclePause, ArrowRight, Workflow, Check, Copy, Languages} from 'lucide-react'
+import {Sun,Moon,Github,ArrowUp,ArrowUpRight,ScanText,ChartNoAxesColumn,Leaf,Menu,X,CirclePlay,CirclePause,ArrowRight,Workflow,Languages} from 'lucide-react'
 import './base.css'
 import Playground from './Playground.jsx'
 import Methods from './Methods.jsx'
 import Results from './Results.jsx'
+import Ink from './Ink.jsx'
+import './pages.css'
 const github='https://github.com/vibrant700/NNDL'
 const names=['Overview','Playground','Methods','Results']
-const hrefs=['overview','playground','methods','results']
+const hrefs=['index','playground','methods','results']
+const page=document.body.dataset.page||'index'
+const active=hrefs.indexOf(page)
+const methodIds=['caption','recipe','depth','agent']
+const methodIndex=()=>location.hash==='#trace'?3:Math.max(0,methodIds.indexOf(location.hash.slice(1)))
+const route=new URLSearchParams(location.search)
+const pref=key=>{try{return localStorage.getItem('plate-'+key)==='1'}catch{return false}}
+const legacy={playground:'playground.html',methods:'methods.html',agent:'methods.html#agent',results:'results.html'}
+if(page==='index'&&Object.hasOwn(legacy,location.hash.slice(1)))location.replace(legacy[location.hash.slice(1)])
 const colors=['var(--blue)','var(--teal)','var(--amber)']
-function Logo(){return <a className="logo" href="#overview"><img src="./mark.svg" width="34" height="34" alt=""/>Beyond <em>the</em> Plate</a>}
+function Logo(){return <a className="logo" href="./index.html"><img src="./mark.svg" width="34" height="34" alt=""/>Beyond <em>the</em> Plate</a>}
 function Nav({en,setEn,dark,setDark}){
- const [open,setOpen]=useState(false), [active,setActive]=useState(0)
+ const [open,setOpen]=useState(false)
  useEffect(()=>{
-   const watch=()=>{let a=0;hrefs.forEach((n,i)=>{if(document.getElementById(n)?.getBoundingClientRect().top<Math.min(220,innerHeight*.34))a=i}); if(window.scrollY+innerHeight>=document.documentElement.scrollHeight-3)a=3;setActive(a)}
    const escape=e=>{if(e.key==='Escape')setOpen(false)}
-   watch();window.addEventListener('scroll',watch,{passive:true});window.addEventListener('keydown',escape)
-   return ()=>{window.removeEventListener('scroll',watch);window.removeEventListener('keydown',escape)}
+   window.addEventListener('keydown',escape)
+   return ()=>window.removeEventListener('keydown',escape)
  },[])
  return <header><div className="wrap nav">
    <Logo/>
-   <nav className={open?'open':''}>{names.map((n,i)=><a key={n} aria-current={i===active?'location':undefined} onClick={()=>setOpen(false)} href={'#'+hrefs[i]}>{n}</a>)}</nav>
+   <nav className={open?'open':''}>{names.map((n,i)=><a key={n} aria-current={i===active?'page':undefined} onClick={()=>setOpen(false)} href={'./'+hrefs[i]+'.html'}>{n}</a>)}</nav>
    <div className="utilities">
     <button title={en?'切换到中文':'Switch to English'} onClick={()=>setEn(!en)}><Languages size={17}/>{en?'中':'EN'}</button>
     <i/><a title="GitHub · vibrant700/NNDL" href={github} aria-label="GitHub" target="_blank" rel="noreferrer"><Github size={19}/></a>
@@ -37,7 +46,7 @@ function Waves(){
     {Array.from({length:23},(_,i)=><path opacity=".68" key={'t'+i} d={'M-100 '+(225+6*i)+' C65 '+(170-6*i)+' 137 '+(102+3*i)+' 391 '+(230+i*2)+' M970 '+(210-i*3)+' C1268 '+(20+12*i)+' 1330 '+(330-3*i)+' 1550 '+(120-i*2)}/>)}
   </g></svg>
 }
-function Plates({en,onPlate}){
+function Plates({en}){
  const [slide,setSlide]=useState(0)
  const [paused,setPaused]=useState(()=>matchMedia('(prefers-reduced-motion: reduce)').matches),[hover,setHover]=useState(false)
  const list=[3782,3276,4437,563,4573,3985,273,2225]
@@ -60,29 +69,39 @@ function Plates({en,onPlate}){
   {[-2,-1,0,1,2].map((p)=>{
    const id=list[(slide+list.length+p)%list.length]
    const idx=captions.findIndex(t=>t.id===id),t=captions[idx]
-   return <button key={p} className={'plate p'+(p+2)} aria-label={(en?'Explore ':'查看样例 · ')+(en?t.name:t.zh)} onClick={()=>onPlate(idx)}>
+   return <a key={p} href={'./playground.html?dish='+id} className={'plate p'+(p+2)} aria-label={(en?'Explore ':'查看样例 · ')+(en?t.name:t.zh)}>
     <span className="photo"><img key={id} loading="eager" alt="" style={{objectPosition: id===3276?'60% center':'center'}} src={t.image}/></span>
     <span className="foodname">{t.name}<ArrowUpRight size={13} strokeWidth={1.8}/></span>
-   </button>})}
+   </a>})}
   </div>
   <div className="atlas-foot">
-    <div className="atlas-tags">{(en?['Captioning','Ingredients','Nutrition']:['图像描述','食材分析','营养估计']).map((v,i)=><span key={v}><i style={{background:colors[i]}}/>{v}</span>)}</div>
+    <div className="atlas-tags">{(en?['Captioning','Ingredients','Nutrition']:['图像描述','食材分析','营养估计']).map((v,i)=><a key={v} href={'./playground.html?task='+i}><span><i style={{background:colors[i]}}/>{v}</span></a>)}</div>
     <div className="pager"><button aria-label={paused?'Play':'Pause'} onClick={()=>setPaused(!paused)}>{paused?<CirclePlay/>:<CirclePause/>}</button><span>{String(slide+1).padStart(2,'0')} / 08</span><button onClick={()=>setSlide((slide+1)%list.length)} aria-label={en?'Next dishes':'下一组菜品'}><ArrowRight size={19}/></button></div>
   </div>
  </div>
 }
 function App(){
- const [en,setEn]=useState(false),[dark,setDark]=useState(false),[task,setTask]=useState(0)
- const [captionIdx,setCaptionIdx]=useState(0),[dishIdx,setDishIdx]=useState(0)
- const [method,setMethod]=useState(location.hash==='#agent'?3:0)
+ const [en,setEn]=useState(()=>pref('en')),[dark,setDark]=useState(()=>pref('dark')),[task,setTask]=useState(()=>[1,2].includes(+route.get('task'))?+route.get('task'):0)
+ const [captionIdx,setCaptionIdx]=useState(()=>Math.max(0,window.DEMO_DATA.captions.findIndex(d=>d.id===+route.get('dish')))),[dishIdx,setDishIdx]=useState(0)
+ const [method,setMethod]=useState(methodIndex)
  const t=(a,b)=>en?b:a
- useEffect(()=>{document.documentElement.lang=en?'en':'zh-CN';document.documentElement.dataset.theme=dark?'dark':'light'},[en,dark])
- useEffect(()=>{const jump=()=>{if(location.hash==='#agent')setMethod(3);requestAnimationFrame(()=>{document.getElementById(location.hash.slice(1))?.scrollIntoView({behavior:'instant'})})};jump();window.addEventListener('hashchange',jump);return()=>window.removeEventListener('hashchange',jump)},[])
- const toPlate=i=>{setTask(0);setCaptionIdx(i);document.getElementById('playground').scrollIntoView()}
+ useEffect(()=>{
+   document.documentElement.lang=en?'en':'zh-CN'
+   document.documentElement.dataset.theme=dark?'dark':'light'
+   try {localStorage.setItem('plate-en',en?'1':'0');localStorage.setItem('plate-dark',dark?'1':'0')}catch{}
+ },[en,dark])
+ useEffect(()=>{
+   const jump=()=>{
+     if(page==='methods'){setMethod(methodIndex());if(location.hash!=='#trace')window.scrollTo({top:0,behavior:'instant'})}
+     if(page==='index'&&Object.hasOwn(legacy,location.hash.slice(1)))location.replace(legacy[location.hash.slice(1)])
+   }
+   window.addEventListener('hashchange',jump);return()=>window.removeEventListener('hashchange',jump)
+ },[])
  return <>
+  <Ink home={page==='index'}/>
   <Nav {...{en,setEn,dark,setDark}}/>
   <main>
-   <section id="overview" className="hero">
+   {page==='index'&&<section id="overview" className="hero">
     <Waves/>
     <div className="wrap">
      <div className="hero-copy">
@@ -90,24 +109,24 @@ function App(){
       <p className="hero-sub">From Visual Perception to Nutritional Understanding</p>
       <p className="lead">{t('从描述一道菜，到辨认食材、估算一整盘的营养。','What can a single photograph tell us about a meal?')}</p>
       <div className="ctas">
-       <a className="action" href="#playground">{t('探索样例','Explore demo')}<ArrowDown size={17}/></a>
-       <a className="action secondary" onClick={()=>setMethod(3)} href="#agent"><Workflow size={17}/>{t('查看 Agent 轨迹','Agent traces')}</a>
+       <a className="action" href="./playground.html">{t('探索样例','Explore demo')}<ArrowRight size={17}/></a>
+       <a className="action secondary" href="./methods.html#trace"><Workflow size={17}/>{t('查看 Agent 轨迹','Agent traces')}</a>
       </div>
      </div>
-     <Plates {...{en,onPlate:toPlate}}/>
+     <Plates en={en}/>
     </div>
-   </section>
-   <section id="playground" className="wrap block" style={{'--accent':colors[task]}}>
+   </section>}
+   {page==='playground'&&<section id="playground" className="wrap block" style={{'--accent':colors[task]}}>
     <div className="section-head"><h2>Play<em>ground</em></h2><span>{t('真实测试样本 · 离线预计算结果','Test samples · Precomputed predictions')}</span></div>
     <div className="tabs">{[ScanText,Leaf,ChartNoAxesColumn].map((I,i)=><button key={i} aria-pressed={task===i} onClick={()=>setTask(i)} style={{'--tab':colors[i]}}><I size={19}/><span>{(en?['Captioning','Ingredients','Nutrition']:['图像描述','食材分析','营养估计'])[i]}</span></button>)}</div>
     <Playground {...{en,task,setTask,captionIdx,setCaptionIdx,dishIdx,setDishIdx}}/>
-   </section>
-   <Methods {...{en,method,setMethod}}/>
-   <Results en={en}/>
+   </section>}
+   {page==='methods'&&<Methods {...{en,method}} setMethod={i=>{setMethod(i);location.hash=methodIds[i]}}/>}
+   {page==='results'&&<Results en={en}/>}
   </main>
   <footer className="wrap"><div><Logo/><p>{t('北京邮电大学 · 神经网络与深度学习课程设计','BUPT · Neural Networks & Deep Learning')}</p></div>
   <div className="credits"><span>Food500Cap &nbsp; / &nbsp; Nutrition5k</span><p>{t('图像与标注来自对应数据集，仅用于课程演示。','Dataset samples and annotations for the course demonstration.')}</p></div>
-  <a href="#overview" className="top">{t('回到顶部','Back to top')}<ArrowUp size={16}/></a></footer>
+  <button onClick={()=>window.scrollTo(0,0)} className="top">{t('回到顶部','Back to top')}<ArrowUp size={16}/></button></footer>
  </>
 }
 createRoot(document.getElementById('root')).render(<App/>)

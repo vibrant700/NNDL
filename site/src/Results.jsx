@@ -98,8 +98,12 @@ function csvLink(rows, metrics) {
 }
 
 export default function Results({ en }) {
-  const [task, setTask] = useState(0)
-  const [metricId, setMetricId] = useState(tasks[0].metric)
+  const initialTask = () => {
+    const q = Number(new URLSearchParams(location.search).get('task'))
+    return [0, 1, 2].includes(q) ? q : 0
+  }
+  const [task, setTask] = useState(initialTask)
+  const [metricId, setMetricId] = useState(() => tasks[initialTask()].metric)
   const [delta, setDelta] = useState(false)
   const current = tasks[task]
   const scores = window.DEMO_DATA.scores[current.id]

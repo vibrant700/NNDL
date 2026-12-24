@@ -1,12 +1,5 @@
 #methods{background:color-mix(in srgb,var(--soft) 52%,var(--paper));border-top:1px solid var(--line)}
-#methods .md-flow{display:flex;align-items:center;justify-content:space-between;gap:13px;padding:15px 0 26px}
-.md-flow figure{width:16%;position:relative}.md-flow img{aspect-ratio:1.12;object-fit:cover;border-radius:12px;width:100%;box-shadow:var(--shadow)}
-.md-flow figcaption{position:absolute;bottom:10px;left:10px;border-radius:5px;background:#13243abf;color:white;padding:2px 9px;font-size:12px}
-.md-node{width:22%;align-self:stretch;display:grid;justify-items:center;align-content:center;background:var(--paper);border:1px solid var(--line);border-radius:12px;gap:5px;text-align:center;padding:16px 8px}
-.md-node>svg{color:var(--blue);width:29px;height:29px;margin-bottom:9px;stroke-width:1.45}
-.md-node span{font-size:13px;color:var(--muted)}.md-node strong{font-weight:600;font-size:17px}
-.md-arrow{display:flex;align-items:center;flex:auto;color:var(--blue)}.md-arrow:before{content:'';height:1px;flex:auto;margin-right:-6px;background:currentColor}
-.method-guide p,.mx-intro p,.mx-feedback>p,.mx-gate,.mx-changes{color:var(--muted);font-size:14px;line-height:1.9}
+.mx-intro p,.mx-feedback>p,.mx-gate,.mx-changes{color:var(--muted);font-size:14px;line-height:1.9}
 .mx{--off:color-mix(in srgb,var(--muted) 30%,var(--soft));--hot:var(--blue);--past:var(--teal);--denied:var(--red);font-variant-numeric:tabular-nums;}
 .mx-intro,.mx-fb-head,.mx-bar,.mx-cap,.mx-gate{display:flex;justify-content:space-between;align-items:center;gap:18px}
 .mx-intro{margin:39px 0 24px}
@@ -76,7 +69,7 @@
 @media(max-width:950px){
  .mx-filters input{width:170px}.mx-counter{gap:10px}.mx-counter span{display:grid}.mx-thumbs button{min-width:85px}
  .mx-process{gap:6px}.mx-stage{padding:12px}.mx-stage b{font-size:19px}
- .mx-mapwrap,.mx-evidence{padding-inline:17px}.md-flow{gap:5px!important}.md-node strong{font-size:15px}.md-node span{font-size:12px}
+ .mx-mapwrap,.mx-evidence{padding-inline:17px}
  .mx-ticks{gap:2px}.mx-evidence{grid-template-columns:1fr 1.4fr}
 }
 @media(max-width:780px){
@@ -87,6 +80,10 @@
  .mx-mobile-tools button{position:relative;border:1px solid currentColor;background:var(--paper);border-radius:7px;display:grid;font-size:14px;padding:10px 0}.mx-mobile-tools button:before{content:'';position:absolute;width:2px;background:currentColor;height:11px;left:50%;top:-12px}
  .mx-mobile-tools small{font-size:11px;opacity:.86}.mx-mobile-tools button.hot{background:color-mix(in srgb,var(--hot) 9%,var(--paper));font-weight:600}
  .mx-mobile-tools button.off{color:var(--muted);border-style:dashed}
- .md-flow{display:grid!important;grid-template-columns:1fr 22px 1fr;gap:12px!important}.md-flow figure,.md-node{width:100%;aspect-ratio:auto}.md-flow figure{height:162px}.md-flow figure img{height:100%}.md-flow .md-arrow:nth-child(4){display:none}.md-flow .md-node:nth-child(5){grid-row:2;grid-column:3}.md-flow .md-arrow:nth-child(6){grid-row:2;grid-column:2;transform:rotate(180deg)}.md-flow .md-node:last-child{grid-row:2;grid-column:1}
 }
 @media(max-width:680px){.mx-mobile{display:block}.mx-net>svg{display:none}.mx-net{padding:10px 0}.mx-stage span{font-size:12px}.mx-numbers,.mx-numbers th{font-size:12px}.mx-mapwrap,.mx-evidence{padding-inline:12px}.mx-numbers td,.mx-numbers th{padding-left:4px}.mx-filters .mx-search{width:100%}.mx-filters input{width:100%}.mx-page{justify-content:space-between}.mx-filters label:not(.mx-search){flex:1}.mx-filters select{padding-left:9px;font-size:13px}.mx-filters label>svg{right:6px}.mx-fb-head>div{gap:1px}.mx-fb-head button{padding-inline:12px}.mx-legend{gap:6px 10px}.mx-legend span{font-size:11px}.mx-legend b{width:12px}.mx-cap{font-size:12px}.mx-evidence{overflow-x:auto}.mx-filters label:nth-child(1){flex:1.26}.mx-intro{margin-top:28px}.mx-ticks button{font-size:12px}}
+.mx-net .edge.back{stroke-dasharray:6 5;stroke-width:1.65}
+.mx-net .edge.back.hot{stroke-width:2.6}
+.mx-net .edge.back.off{opacity:.45}
+.mx-net .edge.back.hot,.mx-net .edge.back.denied{animation:mx-flow .9s linear infinite}
+@keyframes mx-flow{to{stroke-dashoffset:-22}}

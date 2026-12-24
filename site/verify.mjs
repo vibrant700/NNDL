@@ -3,6 +3,12 @@ import {readFileSync, statSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 
 const root = fileURLToPath(new URL('../docs/', import.meta.url))
+for (const asset of ['index.html','playground.html','methods.html','results.html','app.js','app.css','mark.svg','assets/newsreader-normal.woff2','assets/dm-sans-normal.woff2']) {
+  assert.ok(statSync(root + asset).size > 0, asset)
+}
+for (const page of ['index','playground','methods','results']) {
+  assert.match(readFileSync(root + page + '.html', 'utf8'), new RegExp(`data-page="${page}"`))
+}
 function data(file, global) {
   const src = readFileSync(root + file, 'utf8').trim()
   const [variable, ...json] = src.split('=')

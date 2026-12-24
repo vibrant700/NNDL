@@ -1,8 +1,8 @@
 # Beyond the Plate
 
-[课程演示](https://vibrant700.github.io/NNDL/) · [Pi-Agent 逐图记录](https://vibrant700.github.io/NNDL/#agent)
+[课程演示](https://vibrant700.github.io/NNDL/) · [样例探索](https://vibrant700.github.io/NNDL/playground.html) · [架构与 Pi-Agent 轨迹](https://vibrant700.github.io/NNDL/methods.html#agent) · [测试集指标](https://vibrant700.github.io/NNDL/results.html)
 
-GitHub Pages 使用 `codex/beyond-the-plate` 分支的 `/docs` 目录。离线演示时，完整复制 `docs` 目录，双击其中的 `index.html`。无需模型权重、网络或本地服务。所有模型输出均为实验中保存的结果。
+GitHub Pages 使用 `codex/beyond-the-plate` 分支的 `/docs` 目录（拆分为 `index.html`、`playground.html`、`methods.html`、`results.html` 四个独立页面）。离线演示时，完整复制 `docs` 目录，双击其中的 `index.html`。无需模型权重、网络或本地服务。所有模型输出均为实验中保存的结果。
 
 - **Playground** 包含 16 张 Food500Cap 测试图和 18 张 Nutrition5k 测试图。食材与营养两个视图共用餐盘，融合案例优先展示。
 - **Methods → Pi-Agent** 按需加载 2,338 张训练图和 9,087 步记录。首例为炒蛋和培根，选择步骤可查看工具参数、返回值和最终修正。切换到全部样本后可按 ID 搜索。训练反馈按轮汇总，三轮候选策略均未通过验证，保留 v0。

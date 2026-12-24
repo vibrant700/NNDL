@@ -1,5 +1,9 @@
 import React,{useState,useEffect,useRef} from 'react'
-import {ScanText,Boxes,Layers3,Network,ArrowRight,ChevronLeft,ChevronRight,Play,Pause,RotateCcw,Search,ChevronDown,OctagonAlert,Database,ScanLine,ClipboardCheck,Calculator,FileJson,GitBranch,ShieldCheck,CornerDownLeft,MousePointer2,Check,Box,Brain,ScanEye,Tally5,History} from 'lucide-react'
+import {ScanText,Boxes,Layers3,Network,ArrowRight,ChevronLeft,ChevronRight,Play,Pause,RotateCcw,Search,ChevronDown,OctagonAlert,Database,ScanLine,ClipboardCheck,Calculator,GitBranch,ShieldCheck,MousePointerClick,Columns2,ArrowDown} from 'lucide-react'
+import CaptionFigure from './CaptionFigure.jsx'
+import RecipeFigure from './RecipeFigure.jsx'
+import DepthFigure from './DepthFigure.jsx'
+import PiFigure from './PiFigure.jsx'
 import './methods.css'
 
 const labels=['weight','calories','protein','fat','carbs']
@@ -13,30 +17,33 @@ const steps=(en)=>en?['Geometry','Food lookup','Recipe check','Decision']:['几�
 const typ=s=>tools.indexOf(s?.action?.tool)
 const status=(s,en)=>({blend:en?'Blend':'已融合',keep_expert:en?'Keep expert':'沿用专家',fallback:en?'Fallback':'异常回退'})[s]||s
 const toolLabel=(s,en)=>steps(en)[typ(s)]||choose(en)('无效动作','Invalid request')
-const files=window.DEMO_DATA
+
 const getAlt=(str,en)=>{
  const name=String(str||'—').replaceAll('_',' ')
  return en?name:({'scrambled eggs':'炒蛋','bacon':'培根','grapes':'葡萄','almonds':'杏仁'}[name]||name)
 }
 
-function Guide({en,method}){
+function Architectures({method,en}){
  const t=choose(en)
- const steps=[
-  [['ViT-B/16',t('提取 196 个图像块特征','196 patch features')],['Transformer',t('自回归生成英文描述','Generate a caption')],['GRPO',t('同图采样 4 句计算奖励','Reward four candidates')]],
-  [['Qwen2.5-VL · 3B',t('冻结视觉编码器','Frozen vision encoder')],['DepthAdapter',t('注入相对深度特征','Add relative depth')],[t('生成与回归','Decode & regress'),t('名称、单项克数和整盘营养','Names, grams and totals')]],
-  [['DA3 + SAM',t('预测深度并分割前景','Depth and foreground')],[t('体积积分','Integrate volume'),t('按盘面估计每个像素的高度','Height above plate')],['Qwen2.5-VL · 7B',t('融合局部和总体积','Local and total volumes')]]
- ][method]
- const flowIcons=[[ScanEye,Brain,Tally5],[ScanEye,Layers3,FileJson],[Layers3,Box,Brain]][method]
- const desc=[t('先用 Optuna 搜索监督训练配置，再固定视觉编码器和投影层，用单一或综合奖励更新文本解码器。','Optuna selects a supervised checkpoint. GRPO then updates only the decoder with CIDEr-D or a combined reward.'),
- t('语言模型逐项生成食材名称，两个回归头分别估计食材重量与整盘五项数值。固定深度来源，对比 4-bit QLoRA 与 BF16 LoRA。','A text decoder names the ingredients. Two heads predict their weights and plate totals. We compare 4-bit QLoRA with BF16 LoRA using the same depth model.'),
- t('第 11 组将掩码内的局部体积注入视觉特征，同时将总体积传给回归输出。最终的 W2 专家采用第 10 组，仅全局注入绝对深度。','Group 11 adds local volumes to visual tokens and total volume to the prediction head. The selected W2 expert uses group 10 with global metric depth instead.')][method]
- const item=method===0?files.captions[0]:files.dishes[0]
- return <div className="method-guide" key={method}>
-  <div className="md-flow">
-   <figure><img src={item.image} alt={en?item.name:item.zh}/><figcaption>RGB</figcaption></figure>
-   {steps.map(([h,p],i)=>{const Icon=flowIcons[i];return <React.Fragment key={h}><div className="md-arrow"><ArrowRight size={19}/></div><div className="md-node"><Icon/><strong>{h}</strong><span>{p}</span></div></React.Fragment>})}
-  </div>
-  <p>{desc}</p></div>
+ const [compare,setCompare]=useState(false)
+ const Component=[CaptionFigure,RecipeFigure,DepthFigure,PiFigure][method]
+ const pairs=[[2,3],[0,1],[3,4],[0,1]]
+ const pairLabels=[
+  [t('路线三 · CNN 7×7 网格 + Transformer 因果解码','Route 3 · CNN 7×7 Grid + Causal Transformer'),t('路线四 · ViT-B/16 + Optuna + GRPO 强化学习','Route 4 · ViT-B/16 + Optuna + GRPO RL')],
+  [t('第 7 组 · 4-bit NF4 QLoRA 双回归头','Group 7 · 4-bit NF4 QLoRA Dual Heads'),t('第 8 组 · 原生 BF16 LoRA 全精度基座对照','Group 8 · Native BF16 LoRA Precision Control')],
+  [t('第 10 组 · DA3 绝对深度全局注入 (专家 W2)','Group 10 · DA3 Metric Depth Global Injection (W2)'),t('第 11 组 · SAM + 盘面空间体积双路融合','Group 11 · SAM + Support-Plane Spatial Volume')],
+  [t('单图受控工具调用环 (Pi-Core + 4 Tools)','Per-Dish Tool Loop (Pi-Core + 4 Tools)'),t('RSI 策略版本树与外部验证器 (tree.jsonl + Verifier)','RSI Policy Tree & External Verifier')]
+ ]
+ return <>
+   <div className="fg-bar">
+    <div><MousePointerClick size={16}/>{t('点击模块查看原理，可切换路线或放大细看','Select a module for details or expand the diagram')}</div>
+    <div>{method===3&&<a className="fg-btn" href="#trace"><ArrowDown size={15}/>{t('逐图回放','Traces')}</a>}
+    <button className="fg-btn" aria-pressed={compare} onClick={()=>setCompare(!compare)}><Columns2 size={16}/>{compare?t('单图查看','Single view'):method===3?t('并排查看','Side by side'):t('并排对比','Compare')}</button></div>
+   </div>
+   {compare?<div className="fg-split">
+     {pairs[method].map((initialMode,i)=><div key={i} style={{minWidth:0}}><div className="fg-split-label"><b>{i?'B':'A'}</b>{pairLabels[method][i]}</div><Component {...{en,initialMode}}/></div>)}
+   </div>:<Component en={en}/>}
+ </>
 }
 let loadPi
 function loadData(){
@@ -53,14 +60,18 @@ export default function Methods({en,method,setMethod}){
  const [data,setData]=useState(window.PI_DATA),[err,setErr]=useState(false)
  const load=()=>{setErr(false);loadData().then(setData).catch(()=>setErr(true))}
  useEffect(()=>{if(method===3&&!data)load()},[method])
- const switchTo=i=>{
-   setMethod(i)
-   if(location.hash==='#agent'||location.hash==='#methods')try{history.replaceState(null,'',i===3?'#agent':'#methods')}catch{}
- }
- return <section id="methods"><div className="wrap block" id="agent">
+ useEffect(()=>{
+   if(method!==3||!data)return
+   function openTrace(){
+     if(location.hash==='#trace')requestAnimationFrame(()=>document.getElementById('trace')?.scrollIntoView({behavior:'instant'}))
+   }
+   openTrace();window.addEventListener('hashchange',openTrace)
+   return()=>window.removeEventListener('hashchange',openTrace)
+ },[method,data])
+ return <section id="methods"><div className="wrap block">
   <div className="section-head"><h2>How it <em>works</em></h2><span>{t('从视觉编码到智能体决策','From pixels to an agent decision')}</span></div>
-  <div className="tabs">{[ScanText,Boxes,Layers3,Network].map((Icon,i)=><button key={i} style={{'--tab':['var(--blue)','var(--teal)','var(--amber)','var(--blue)'][i]}} onClick={()=>switchTo(i)} aria-pressed={method===i}><Icon size={19}/>{(en?['Captioning','Prediction','Geometry','Pi-Agent']:['描述生成','结构化预测','空间几何','Pi-Agent'])[i]}</button>)}</div>
-  {method===3?data?<Explorer data={data} en={en}/>:err?<button className="action" onClick={load}>{t('重新读取训练记录','Reload traces')}</button>:<p role="status">{t('读取本地训练记录…','Loading training records…')}</p>:<Guide {...{en,method}}/>}
+  <div className="tabs">{[ScanText,Boxes,Layers3,Network].map((Icon,i)=><button key={i} style={{'--tab':['var(--blue)','var(--teal)','var(--amber)','var(--blue)'][i]}} onClick={()=>setMethod(i)} aria-pressed={method===i}><Icon size={19}/>{(en?['Captioning','Prediction','Geometry','Pi-Agent']:['描述生成','结构化预测','空间几何','Pi-Agent'])[i]}</button>)}</div>
+  {method===3?data?<><Architectures method={method} en={en}/><Explorer data={data} en={en}/></>:err?<button className="action" onClick={load}>{t('重新读取训练记录','Reload traces')}</button>:<p role="status">{t('读取本地训练记录…','Loading training records…')}</p>:<Architectures key={method} {...{en,method}}/>}
  </div></section>
 }
 
@@ -93,10 +104,10 @@ function Explorer({data,en}){
  const allOptions=['blend','keep_expert','fallback','errors','all']
  const rows=data.rows
  const tp=t('训练样本','Training images')
- return <div className="mx">
+ return <div className="mx" id="trace">
   <div className="mx-intro">
    <div><h3>{t('一次预测，经过哪些工具？','Which tools shaped this prediction?')}</h3>
-   <p>{t('查看训练反馈阶段的真实调用。切换餐盘，或点选节点查看该次调用。','Inspect recorded feedback runs. Select a plate or an active tool to see its inputs and outputs.')}</p></div>
+   <p>{t('用训练记录逐步回放。选择餐盘，点击工具或连线查看证据。','Inspect recorded feedback runs. Select a plate or an active tool to see its inputs and outputs.')}</p></div>
    <div className="mx-counter"><span>2,338 <small>{tp}</small></span><i/><span>9,087 <small>{t('步骤','Steps')}</small></span></div>
   </div>
   <div className="mx-bar">
@@ -140,23 +151,27 @@ function NetworkGraph({row,step,en,nextStep}){
  }
  const final=end?(fail?'denied':'hot'):'off'
  return <div className="mx-net">
-   <svg viewBox="0 0 1040 348" role="group" aria-label={t('模型架构与工具路径','Agent architecture and calls')}>
+   <svg viewBox="0 0 1040 368" role="group" aria-label={t('模型架构与工具路径','Agent architecture and calls')}>
     <defs>{['off','past','hot','denied'].map(s=><marker id={'arr-'+s} key={s} markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L8 4 0 8Z" fill={'var(--'+s+')'}/></marker>)}
     <clipPath id="inputPhoto"><rect x="5" y="100" width="160" height="121" rx="10"/></clipPath></defs>
     {[
-      ['M165 159 H195 V98 H235',step?'past':'hot'],
-      ['M165 166 H195 V238 H235',step?'past':'hot'],
-      ['M337 137 V196',step?'past':'hot'],
-      ...pos.map((y,i)=>['M439 '+(211+i*18)+' H'+(476+i*28)+' V'+y+' H608',mood(i)]),
-      ['M818 300 H855 V173 H891',final],
+      ['M165 159 H195 V92 H235',step?'past':'hot'],
+      ['M165 166 H195 V224 H235',step?'past':'hot'],
+      ['M337 128 V182',step?'past':'hot'],
+      ...pos.map((y,i)=>['M439 '+(198+i*18)+' H'+(476+i*28)+' V'+y+' H608',mood(i)]),
+      ['M818 300 H869 V173 H891',final],
+      ...pos.slice(0,3).map((y,i)=>['M818 '+y+' H'+(833+9*i)+' V'+(342+6*i)+' H'+(392-22*i)+' V268',mood(i)]),
     ].map(([d,s],j)=>{
-      const i=j-3,live=i>=0&&i<=3&&row.trace.some(k=>typ(k)===i)
-      return <g key={d} className={live?'mx-line-target':''} onClick={live?()=>route(i):undefined}><path d={d} fill="none" className={'edge '+s} markerEnd={'url(#arr-'+s+')'}/>{live&&<path d={d} fill="none" stroke="transparent" strokeWidth="14"/>}</g>
+      const i=j>=8?j-8:j-3,live=i>=0&&i<=3&&row.trace.some(k=>typ(k)===i)
+      return <g key={d} className={live?'mx-line-target':''} onClick={live?()=>route(i):undefined}><path d={d} fill="none" className={'edge '+s+(j>=8?' back':'')} markerEnd={'url(#arr-'+s+')'}/>{live&&<path d={d} fill="none" stroke="transparent" strokeWidth="14"/>}</g>
     })}
     <image href={row.image} x="5" y="100" width="160" height="121" clipPath="url(#inputPhoto)" preserveAspectRatio="xMidYMid slice"/>
-    <text x="85" y="246" className="graph-label">RGB</text>
-    <g className={'mx-box '+(step?'past':'hot')} onClick={()=>nextStep(0)} role="button" tabIndex={0} onKeyDown={e=>{if(e.key==='Enter')nextStep(0)}}><rect x="235" y="59" width="204" height="78" rx="10"/><text x="337" y="92">{t('营养专家 W2','W2 expert')}</text><text x="337" y="116" className="graph-label">{fmt(row.expert[1])} kcal</text></g>
-    <g className="mx-core"><rect x="235" y="196" width="204" height="84" rx="12"/><text x="337" y="231">Pi-Agent</text><text x="337" y="255" className="graph-label">Qwen2.5-VL · 7B</text></g>
+    <text x="85" y="246" className="graph-label">RGB · 640×480</text>
+    <g className={'mx-box '+(step?'past':'hot')} onClick={()=>nextStep(0)} role="button" tabIndex={0} onKeyDown={e=>{if(e.key==='Enter')nextStep(0)}}><rect x="235" y="52" width="204" height="76" rx="10"/><text x="337" y="85">{t('营养专家 W2','W2 expert')}</text><text x="337" y="109" className="graph-label">{fmt(row.expert[1])} kcal · {fmt(row.expert[0])} g</text></g>
+    <g className="mx-core"><rect x="235" y="182" width="204" height="86" rx="12"/><text x="337" y="216">Pi-Core · 7B</text><text x="337" y="240" className="graph-label">{t('312 tok · Session ≤7 步','312 tok · Session ≤7 steps')}</text></g>
+    <g className="mx-box past"><rect x="235" y="292" width="112" height="44" rx="8"/><text x="291" y="311" style={{fontSize:13}}>{t('策略 v0','Policy v0')}</text><text x="291" y="327" className="graph-label" style={{fontSize:11.5}}>α = 0.12</text></g>
+    <path d="M291 292 V268" fill="none" className="edge past back"/>
+    <text x="515" y="329" className="graph-label">{t('工具观测返回 · 写入单图 JSONL','Observations · Session JSONL')}</text>
     {tools.map((k,i)=>{
      const calls=row.trace.filter(s=>s.action.tool===k).length
      const visited=row.trace.slice(0,step).filter(s=>s.action.tool===k).length
@@ -220,7 +235,7 @@ function Evidence({row,step,en}){
 
 function Feedback({row,r,data,en,onRound}){
  const t=choose(en),[open,setOpen]=useState(false)
- return <div className="mx-feedback">
+ return <div className="mx-feedback" id="round-feedback">
   <div className="mx-fb-head"><h3>{t('从单图反馈到一轮 RSI','From one dish to a round of RSI')}</h3>
    <div>{data.rounds.map(x=><button key={x.round} aria-pressed={x.round===r.round} title={t('切换到本轮的融合样本','Show a blended dish from this round')} onClick={()=>onRound(x.round)}>{t('第 '+x.round+' 轮','Round '+x.round)}</button>)}</div>
   </div>

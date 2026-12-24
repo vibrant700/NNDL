@@ -11,7 +11,11 @@ for(const name of ['newsreader','dm-sans']){
   }
   await copyFile(path+'LICENSE',out+'assets/'+name+'-license.txt')
 }
-for(const f of ['index.html','mark.svg']) await copyFile('src/'+f,out+f)
+await copyFile('src/mark.svg',out+'mark.svg')
+const page=await readFile('src/index.html','utf8')
+for (const [file,label] of Object.entries({index:'Overview', playground:'Playground', methods:'Methods', results:'Results'})) {
+  await writeFile(out+file+'.html',page.replace('Beyond the Plate · NNDL',label+' · Beyond the Plate').replace('<body>', '<body data-page="'+file+'">'))
+}
 await writeFile(out+'.nojekyll','')
 await build({absWorkingDir:process.cwd(),entryPoints:['src/main.jsx'],bundle:true,minify:true,legalComments:'eof',outfile:out+'app.js',format:'iife',
   external:['./assets/*','assets/*'],target:['es2020'],define:{'process.env.NODE_ENV':'"production"'}})

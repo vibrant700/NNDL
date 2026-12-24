@@ -1,0 +1,67 @@
+.fg-plate,.fg-dialog,.pi-tree{
+ --fig-blue:#dae7fe;--fig-blue-ink:#1e447c;--fig-blue-line:#4f76b5;
+ --fig-teal:#d8eee9;--fig-teal-ink:#12594d;--fig-teal-line:#278575;
+ --fig-orange:#ffead6;--fig-orange-line:#d67c32;--fig-orange-ink:#8d430e;
+ --fig-purple:#ecdef9;--fig-purple-line:#946eba;--fig-purple-ink:#654186;
+ --fig-gray:#e8edf5;--fig-gray-line:#586b85;--fig-gray-ink:#233451;
+ --fig-red:#ffe6e2;--fig-red-line:#cb5a4c;--fig-red-ink:#942e22;
+ --fig-navy:#193660;--fig-navy-ink:#f6fbff;--fig-navy-line:#30568c
+}
+[data-theme=dark] :is(.fg-plate,.fg-dialog,.pi-tree){
+ --fig-blue:#1d375d;--fig-blue-line:#84ade4;--fig-blue-ink:#e0edff;
+ --fig-teal:#163e40;--fig-teal-line:#69bdb2;--fig-teal-ink:#c6f2eb;
+ --fig-orange:#4f3321;--fig-orange-line:#e49c61;--fig-orange-ink:#ffe3bc;
+ --fig-purple:#372747;--fig-purple-line:#ae91d3;--fig-purple-ink:#ead6ff;
+ --fig-gray:#22324c;--fig-gray-line:#95a9cc;--fig-gray-ink:#dbe6f9;
+ --fig-red:#512c33;--fig-red-line:#e18678;--fig-red-ink:#ffdbd7;
+ --fig-navy:#203d74;--fig-navy-line:#97bbf9
+}
+.fg-plate,.fg-dialog{min-width:0;padding:22px 23px 0;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:0 5px 20px #1f386105}
+.fg-header,.fg-options,.fg-controls,.fg-labels,.fg-labels span,.fg-choices,.fg-explain,.fg-bar,.fg-bar>div,.fg-btn,.fg-split-label{display:flex;align-items:center}
+.fg-header,.fg-controls,.fg-bar{justify-content:space-between;gap:12px}
+.fg-header h3{font-weight:630;letter-spacing:-.023em;font-size:clamp(18px,1.5vw,23px);line-height:1.36}
+.fg-header p,.fg-bar>div{color:var(--muted);font-size:13px}
+.fg-header p{margin-top:5px}.fg-controls{flex-wrap:wrap;margin:16px 0 14px}
+.fg-delta{display:flex;align-items:baseline;gap:10px;padding:9px 13px;margin:0 0 15px;border-left:3px solid var(--blue);background:color-mix(in srgb,var(--blue) 5%,var(--soft));border-radius:4px 8px 8px 4px;font-size:13px;line-height:1.58;color:var(--muted)}
+.fg-delta b{flex:none;font-size:12px;font-weight:650;color:var(--blue);letter-spacing:.02em}
+.fg-choices{gap:5px;flex-wrap:wrap}.fg-choices button,.fg-btn,.fg-icon{font-size:13px;border:1px solid var(--line);background:var(--paper);border-radius:7px;line-height:1.4}
+.fg-choices button,.fg-btn{padding:7px 13px;color:var(--muted);font-weight:550}
+.fg-icon,.fg-percent{display:inline-grid;place-content:center;width:34px;height:34px;color:var(--muted);flex:none}
+.fg-options{gap:5px}
+.fg-percent{width:45px;font-size:13px;font-variant-numeric:tabular-nums}
+.fg-choices button[aria-pressed=true],.fg-btn[aria-pressed=true]{background:#274e9c;color:white;border-color:#274e9c}
+.fg-choices button:hover,.fg-btn:hover,.fg-icon:hover{border-color:var(--blue)}
+.fg-btn,.fg-bar>div{gap:7px}
+.fg-labels{gap:6px 17px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+.fg-labels span{gap:6px}
+.fg-labels i{width:12px;height:12px;border-radius:3px;border:1.2px solid}
+.fg-scroll{overflow:auto;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent;max-width:100%;touch-action:pan-x pan-y pinch-zoom}
+.fg-scroll:focus-visible{outline:1.5px solid var(--blue);outline-offset:3px}
+.fg-canvas{width:calc(100% * var(--scale));height:auto;display:block;min-width:calc(910px * var(--scale));margin:auto;font-family:DM,'Microsoft YaHei',sans-serif;font-variant-numeric:tabular-nums}
+.fg-hot{cursor:pointer;transition:filter .16s;outline:none}
+.fg-hot:hover,.fg-hot:focus-visible,.fg-hot.chosen{filter:drop-shadow(0 2px 4px #3056b042)}
+.fg-hot:hover>rect:first-of-type,.fg-hot:focus-visible>rect:first-of-type,.fg-hot.chosen>rect:first-of-type{stroke:var(--blue);stroke-width:2.6px}
+.fg-hot:focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:6px}
+.fg-explain{border-top:1px solid var(--line);margin-top:17px;min-height:64px;padding:14px 0;gap:11px;line-height:1.7;font-size:14px;color:var(--muted)}
+.fg-explain div{flex:1}.fg-explain strong,.fg-explain>svg{color:var(--blue)}.fg-explain strong{margin-right:7px}
+.fg-hint{display:none;font-size:12px;color:var(--muted);padding-top:6px}
+.fg-open{overflow:hidden}
+.fg-dialog{width:97vw;max-width:97vw;max-height:96dvh;overflow:auto;overscroll-behavior:contain}
+.fg-dialog[open]{display:flex;flex-direction:column}
+.fg-dialog::backdrop{background:#101f3fa3;backdrop-filter:blur(5px)}
+.fg-dialog .fg-header,.fg-dialog .fg-controls,.fg-dialog .fg-explain{flex:none}
+.fg-dialog .fg-scroll{min-height:180px}
+.fg-dialog .fg-canvas{min-width:calc(1100px * var(--scale))}
+.fg-bar{margin:18px 0 12px}.fg-bar>div{flex-wrap:wrap}
+.fg-split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.fg-split-label{gap:10px;font-size:13px;font-weight:600;color:var(--muted);margin:3px 2px 9px}
+.fg-split-label b{font-family:var(--serif);font-size:21px;line-height:1;color:var(--blue)}
+.fg-split .fg-plate{padding:15px 14px 0}
+.fg-split .fg-header h3{font-size:17px}.fg-split .fg-choices button{padding:6px 9px;font-size:12px}
+.fg-split .fg-plate>.fg-scroll .fg-canvas{min-width:0}.fg-split .fg-plate>.fg-controls{display:grid;align-content:start;min-height:73px}
+.fg-split .fg-plate>.fg-header{min-height:73px}
+.fg-split .fg-plate>.fg-delta{font-size:12px;padding:7px 11px;min-height:52px}
+.fg-split .fg-plate>.fg-explain{font-size:13px}
+@media(max-width:1050px){.fg-split{grid-template-columns:1fr}.fg-split .fg-plate>.fg-scroll .fg-canvas{min-width:910px}.fg-hint{display:block}.fg-split .fg-plate>.fg-controls,.fg-split .fg-plate>.fg-header,.fg-split .fg-plate>.fg-delta{min-height:0}}
+@media(max-width:700px){.fg-plate,.fg-dialog{padding:15px 12px 0;border-radius:10px}.fg-controls{margin:12px 0;gap:12px}.fg-bar>div{font-size:12px;gap:4px}.fg-options{gap:2px}.fg-choices button,.fg-btn{padding:6px 9px;font-size:12px}.fg-btn{flex:none}.fg-header{align-items:flex-start}.fg-header p{font-size:12px}.fg-labels{gap:6px 12px}.fg-explain{font-size:13px;align-items:start;margin-top:11px}.fg-explain>svg{margin-top:3px}.fg-dialog .fg-header{flex-direction:column-reverse;gap:9px}.fg-dialog .fg-options{align-self:flex-end}.fg-dialog .fg-header p{display:none}.fg-dialog .fg-scroll{min-height:270px}.fg-dialog .fg-explain{min-height:0}.fg-dialog .fg-hint{display:none}.fg-bar>div svg{display:none}}
+
