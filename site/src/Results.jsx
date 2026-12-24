@@ -183,11 +183,14 @@ export default function Results({ en }) {
     const first = scores[baseline][c.id]
     const vals = baseRows.map(r => r.all[c.id] - (delta ? first : 0))
     const best = (metric.lower ? Math.min : Math.max)(...vals)
-    const sortedAbs = [...vals.map(Math.abs)].sort((a, b) => a - b)
-    const refMax = metric.lower && sortedAbs.length > 2 && sortedAbs.at(-1) > sortedAbs.at(-2) * 5
-      ? sortedAbs.at(-2)
-      : (sortedAbs.at(-1) || 1)
-    return { first, vals, best, cap: Math.max(refMax, 1e-6) }
+    const sorted = [...vals].sort((a, b) => a - b)
+    const lo = sorted[0]
+    // Cap extreme outliers (e.g. G1 pure-JSON 4436 kcal MAE) so normal groups still spread clearly
+    const hi = metric.lower && sorted.length > 2 && sorted.at(-1) > Math.max(sorted.at(-2) * 3, 1e-6)
+      ? sorted.at(-2)
+      : sorted.at(-1)
+    const span = Math.max(hi - lo, 1e-6)
+    return { first, vals, best, lo, span }
   })
 
   // Single-metric bar data
@@ -264,7 +267,8 @@ export default function Results({ en }) {
                   const st = colStats[ci]
                   const val = st.vals[ri]
                   const isBest = val === st.best
-                  const pct = Math.min(100, Math.abs(val) / st.cap * 100)
+                  const ratio = Math.max(0, Math.min(1, (val - st.lo) / st.span))
+                  const pct = 18 + ratio * 82
                   return <td key={c.id} className={isBest ? 'res-cell-best' : ''}>
                     <div className="res-cell-box">
                       <div className="res-cell-val">{fmtNum(val, c.digits, delta)}</div>

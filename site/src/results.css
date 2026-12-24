@@ -1,5 +1,6 @@
 .res-panel {
   --res-accent: #9cbcff;
+  --res-best: #ffd166;
   --res-line: #b5cced30;
   --res-mute: #b5c4dc;
   padding: clamp(54px, 7vw, 100px) 0;
@@ -84,23 +85,23 @@
 .res-cell-box { padding: 7px 9px; border-radius: 8px; transition: background .2s; }
 .res-cell-val { font-size: 15px; font-weight: 520; color: #e8effc; letter-spacing: -.01em; line-height: 1.25; }
 .res-cell-bar {
-  margin-top: 7px; height: 8px; border-radius: 2px; background: #b5cced1a; overflow: hidden;
+  margin-top: 7px; height: 8px; border-radius: 2px; background: #b5cced16; overflow: hidden;
   display: flex; justify-content: flex-start;
 }
 .res-cell-bar i {
   display: block; height: 100%; border-radius: 1px;
-  background: repeating-linear-gradient(to right, #8aa2c9 0 3px, transparent 3px 5px);
-  border-right: 1px solid #b5cbe8;
+  background: repeating-linear-gradient(to right, #5d749c 0 3px, transparent 3px 5px);
+  border-right: 1px solid #7d96c2;
   transition: width .35s cubic-bezier(.2,.7,.15,1);
 }
 .res-cell-best .res-cell-box {
-  background: color-mix(in srgb, var(--res-accent) 13%, transparent);
-  box-shadow: inset 2px 0 0 var(--res-accent);
+  background: color-mix(in srgb, var(--res-best) 14%, transparent);
+  box-shadow: inset 2.5px 0 0 var(--res-best);
 }
-.res-cell-best .res-cell-val { color: var(--res-accent); font-weight: 700; }
+.res-cell-best .res-cell-val { color: var(--res-best); font-weight: 700; }
 .res-cell-best .res-cell-bar i {
-  background: repeating-linear-gradient(to right, var(--res-accent) 0 3px, transparent 3px 5px);
-  border-right-color: var(--res-accent);
+  background: repeating-linear-gradient(to right, var(--res-best) 0 3px, transparent 3px 5px);
+  border-right-color: var(--res-best);
 }
 .res-chart { font-size: 15px; }
 .res-row {
@@ -130,10 +131,10 @@
 .res-figure { font-size: 18px; font-weight: 500; }
 .res-figure small { margin-left: .18em; font-size: 12px; }
 .res-best .res-valuebar {
-  background: repeating-linear-gradient(to right, var(--res-accent) 0 4px, transparent 4px 6px);
+  background: repeating-linear-gradient(to right, var(--res-best) 0 4px, transparent 4px 6px);
 }
-.res-best .res-valuebar::after, .res-key i { background: var(--res-accent); }
-.res-best .res-figure, .res-best .res-label, .res-best .res-label span, .res-key { color: var(--res-accent); }
+.res-best .res-valuebar::after, .res-key i { background: var(--res-best); }
+.res-best .res-figure, .res-best .res-label, .res-best .res-label span, .res-key { color: var(--res-best); }
 .res-foot { margin-top: 25px; gap: 25px; align-items: flex-start; font-size: 13px; line-height: 1.8; }
 .res-key { gap: 9px; flex-shrink: 0; }
 .res-key i { width: 8px; height: 8px; border-radius: 50%; }
