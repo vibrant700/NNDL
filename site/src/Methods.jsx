@@ -1,0 +1,244 @@
+import React,{useState,useEffect,useRef} from 'react'
+import {ScanText,Boxes,Layers3,Network,ArrowRight,ChevronLeft,ChevronRight,Play,Pause,RotateCcw,Search,ChevronDown,OctagonAlert,Database,ScanLine,ClipboardCheck,Calculator,FileJson,GitBranch,ShieldCheck,CornerDownLeft,MousePointer2,Check,Box,Brain,ScanEye,Tally5,History} from 'lucide-react'
+import './methods.css'
+
+const labels=['weight','calories','protein','fat','carbs']
+const names=['总重量','热量','蛋白质','脂肪','碳水']
+const unit=i=>i===1?'kcal':'g'
+const choose=(en)=> (cn,english)=>en?english:cn
+const fmt=(n,k=1)=>Number.isFinite(n)?n.toFixed(k):'—'
+const tools=['inspect_geometry','lookup_foods','check_recipe','commit']
+const icons=[ScanLine,Database,Calculator,ClipboardCheck]
+const steps=(en)=>en?['Geometry','Food lookup','Recipe check','Decision']:['几何检查','食材检索','配方核算','提交决策']
+const typ=s=>tools.indexOf(s?.action?.tool)
+const status=(s,en)=>({blend:en?'Blend':'已融合',keep_expert:en?'Keep expert':'沿用专家',fallback:en?'Fallback':'异常回退'})[s]||s
+const toolLabel=(s,en)=>steps(en)[typ(s)]||choose(en)('无效动作','Invalid request')
+const files=window.DEMO_DATA
+const getAlt=(str,en)=>{
+ const name=String(str||'—').replaceAll('_',' ')
+ return en?name:({'scrambled eggs':'炒蛋','bacon':'培根','grapes':'葡萄','almonds':'杏仁'}[name]||name)
+}
+
+function Guide({en,method}){
+ const t=choose(en)
+ const steps=[
+  [['ViT-B/16',t('提取 196 个图像块特征','196 patch features')],['Transformer',t('自回归生成英文描述','Generate a caption')],['GRPO',t('同图采样 4 句计算奖励','Reward four candidates')]],
+  [['Qwen2.5-VL · 3B',t('冻结视觉编码器','Frozen vision encoder')],['DepthAdapter',t('注入相对深度特征','Add relative depth')],[t('生成与回归','Decode & regress'),t('名称、单项克数和整盘营养','Names, grams and totals')]],
+  [['DA3 + SAM',t('预测深度并分割前景','Depth and foreground')],[t('体积积分','Integrate volume'),t('按盘面估计每个像素的高度','Height above plate')],['Qwen2.5-VL · 7B',t('融合局部和总体积','Local and total volumes')]]
+ ][method]
+ const flowIcons=[[ScanEye,Brain,Tally5],[ScanEye,Layers3,FileJson],[Layers3,Box,Brain]][method]
+ const desc=[t('先用 Optuna 搜索监督训练配置，再固定视觉编码器和投影层，用单一或综合奖励更新文本解码器。','Optuna selects a supervised checkpoint. GRPO then updates only the decoder with CIDEr-D or a combined reward.'),
+ t('语言模型逐项生成食材名称，两个回归头分别估计食材重量与整盘五项数值。固定深度来源，对比 4-bit QLoRA 与 BF16 LoRA。','A text decoder names the ingredients. Two heads predict their weights and plate totals. We compare 4-bit QLoRA with BF16 LoRA using the same depth model.'),
+ t('第 11 组将掩码内的局部体积注入视觉特征，同时将总体积传给回归输出。最终的 W2 专家采用第 10 组，仅全局注入绝对深度。','Group 11 adds local volumes to visual tokens and total volume to the prediction head. The selected W2 expert uses group 10 with global metric depth instead.')][method]
+ const item=method===0?files.captions[0]:files.dishes[0]
+ return <div className="method-guide" key={method}>
+  <div className="md-flow">
+   <figure><img src={item.image} alt={en?item.name:item.zh}/><figcaption>RGB</figcaption></figure>
+   {steps.map(([h,p],i)=>{const Icon=flowIcons[i];return <React.Fragment key={h}><div className="md-arrow"><ArrowRight size={19}/></div><div className="md-node"><Icon/><strong>{h}</strong><span>{p}</span></div></React.Fragment>})}
+  </div>
+  <p>{desc}</p></div>
+}
+let loadPi
+function loadData(){
+ if(window.PI_DATA)return Promise.resolve(window.PI_DATA)
+ if(!loadPi)loadPi=new Promise((resolve,reject)=>{
+  const s=document.createElement('script')
+  s.src='./data/pi/traces.js';s.onload=()=>window.PI_DATA?resolve(window.PI_DATA):reject()
+  s.onerror=()=>{loadPi=null;reject()};document.head.appendChild(s)
+ })
+ return loadPi
+}
+export default function Methods({en,method,setMethod}){
+ const t=choose(en)
+ const [data,setData]=useState(window.PI_DATA),[err,setErr]=useState(false)
+ const load=()=>{setErr(false);loadData().then(setData).catch(()=>setErr(true))}
+ useEffect(()=>{if(method===3&&!data)load()},[method])
+ const switchTo=i=>{
+   setMethod(i)
+   if(location.hash==='#agent'||location.hash==='#methods')try{history.replaceState(null,'',i===3?'#agent':'#methods')}catch{}
+ }
+ return <section id="methods"><div className="wrap block" id="agent">
+  <div className="section-head"><h2>How it <em>works</em></h2><span>{t('从视觉编码到智能体决策','From pixels to an agent decision')}</span></div>
+  <div className="tabs">{[ScanText,Boxes,Layers3,Network].map((Icon,i)=><button key={i} style={{'--tab':['var(--blue)','var(--teal)','var(--amber)','var(--blue)'][i]}} onClick={()=>switchTo(i)} aria-pressed={method===i}><Icon size={19}/>{(en?['Captioning','Prediction','Geometry','Pi-Agent']:['描述生成','结构化预测','空间几何','Pi-Agent'])[i]}</button>)}</div>
+  {method===3?data?<Explorer data={data} en={en}/>:err?<button className="action" onClick={load}>{t('重新读取训练记录','Reload traces')}</button>:<p role="status">{t('读取本地训练记录…','Loading training records…')}</p>:<Guide {...{en,method}}/>}
+ </div></section>
+}
+
+function Explorer({data,en}){
+ const t=choose(en),[filter,setFilter]=useState('blend'),[round,setRound]=useState(0),[query,setQuery]=useState(''),[selected,setSelected]=useState('dish_1563295334')
+ const [cursor,setCursor]=useState(null),[running,setRunning]=useState(false)
+ const list=React.useMemo(()=>{
+   let pool=data.rows.filter(r=>(!round||round===r.round)&&(filter==='all'||filter===r.status||(filter==='errors'&&r.trace.some(s=>s.result.error))))
+   const key=query.trim().toLowerCase()
+   return pool.filter(r=>!key||r.dish_id.includes(key)||r.trace.some(s=>Array.isArray(s.action.names)&&s.action.names.some(n=>String(n).toLowerCase().includes(key))))
+ },[round,filter,query])
+ const idx=Math.max(0,list.findIndex(x=>x.dish_id===selected)),row=list[idx]
+ const r=data.rounds[(row?.round||1)-1]
+ const n=row?.trace.length||0, step=Math.min(cursor??n,n)
+ const reset=()=>{setRunning(false);setCursor(null)}
+ const goTo=(i)=>{reset();setSelected(list[(i+list.length)%list.length].dish_id)}
+ const nextStep=i=>{setRunning(false);setCursor(i)}
+ const decision=step===n
+ const rail=useRef(null)
+ useEffect(()=>{
+   const el=rail.current, chosen=el?.querySelector('.chosen')
+   if(chosen) el.scrollLeft=chosen.offsetLeft-(el.clientWidth-chosen.offsetWidth)/2
+ },[row,list])
+ useEffect(()=>{
+   if(!running)return
+   const timer=setTimeout(()=>{if(step>=n)setRunning(false);else setCursor(step+1)},2100)
+   return()=>clearTimeout(timer)
+ },[step,n,running])
+ const play=()=>{if(running){setRunning(false);return}if(step>=n)setCursor(0);setRunning(true)}
+ const allOptions=['blend','keep_expert','fallback','errors','all']
+ const rows=data.rows
+ const tp=t('训练样本','Training images')
+ return <div className="mx">
+  <div className="mx-intro">
+   <div><h3>{t('一次预测，经过哪些工具？','Which tools shaped this prediction?')}</h3>
+   <p>{t('查看训练反馈阶段的真实调用。切换餐盘，或点选节点查看该次调用。','Inspect recorded feedback runs. Select a plate or an active tool to see its inputs and outputs.')}</p></div>
+   <div className="mx-counter"><span>2,338 <small>{tp}</small></span><i/><span>9,087 <small>{t('步骤','Steps')}</small></span></div>
+  </div>
+  <div className="mx-bar">
+   <div className="mx-filters">
+    <label><select aria-label={t('筛选决策','Filter decisions')} value={filter} onChange={e=>{reset();setFilter(e.target.value);setQuery('');setRound(0);setSelected('dish_1563295334')}}>{allOptions.map(k=><option key={k} value={k}>{k==='all'?t('全部样本','All dishes'):k==='errors'?t('含工具报错','With errors'):status(k,en)} · {rows.filter(x=>k==='all'||k===x.status||(k==='errors'&&x.trace.some(s=>s.result.error))).length.toLocaleString('en')}</option>)}</select><ChevronDown size={15}/></label>
+    <label><select aria-label={t('筛选反馈轮次','Feedback round')} value={round} onChange={e=>{reset();setRound(+e.target.value);setSelected('dish_1563295334')}}><option value={0}>{t('全部轮次','All rounds')}</option>{data.rounds.map(v=><option key={v.version} value={v.round}>{t('第 '+v.round+' 轮','Round '+v.round)}</option>)}</select><ChevronDown size={15}/></label>
+    <label className="mx-search"><Search size={15}/><input type="search" aria-label={t('搜索图片编号或英文食材','Dish ID or ingredient')} placeholder={t('图片 ID / 英文食材','Dish ID / ingredient')} value={query} onChange={e=>{reset();setQuery(e.target.value);setSelected('')}}/></label>
+   </div>
+   {row&&<div className="mx-page"><button onClick={()=>goTo(idx-1)} disabled={list.length<2} aria-label={t('上一张训练图','Previous training dish')}><ChevronLeft size={18}/></button>
+    <form onSubmit={e=>{e.preventDefault();const i=Number(e.currentTarget.elements.page.value);if(i>=1&&i<=list.length)goTo(i-1)}}><input key={idx+'-'+list.length} name="page" aria-label={t('输入序号后回车','Jump to number')} type="number" min="1" max={list.length} defaultValue={idx+1}/></form><span>/ {list.length.toLocaleString('en')}</span>
+    <button onClick={()=>goTo(idx+1)} disabled={list.length<2} aria-label={t('下一张训练图','Next training dish')}><ChevronRight size={18}/></button></div>}
+  </div>
+  {!row?<div className="mx-empty"><p>{t('当前筛选条件下没有匹配的图片。','No training image matches these filters.')}</p><button onClick={()=>{reset();setFilter('all');setQuery('');setRound(0)}}>{t('清空筛选','Reset filters')}</button></div>:<>
+  <div className="mx-thumbs" ref={rail}>
+   {list.slice(Math.max(0,Math.min(idx-4,list.length-9)),Math.max(0,Math.min(idx-4,list.length-9))+9).map(o=><button className={o===row?'chosen':''} key={o.dish_id} title={o.dish_id} aria-pressed={o===row} onClick={()=>{reset();setSelected(o.dish_id)}}><img alt={o.dish_id} src={o.image}/></button>)}
+  </div>
+  <div className="mx-mapwrap">
+   <div className="mx-cap"><span>{row.dish_id} &nbsp; · &nbsp; {t('第 '+r.round+' 轮','Round '+r.round)} &nbsp; / &nbsp; {status(row.status,en)}</span>
+    <div className="mx-legend">{(en?['Current','Visited','Inactive','Rejected']:['当前步骤','已执行','未激活','被拒绝']).map((v,i)=><span key={v}><b className={'leg'+i}/>{v}</span>)}</div></div>
+   <NetworkGraph {...{row,step,en,nextStep}}/>
+   <div className="mx-timeline"><button className="mx-play" onClick={play}>{running?<Pause size={15}/>:<Play size={15}/>} {running?t('暂停','Pause'):decision?t('逐步演示','Play steps'):t('继续','Resume')}</button>
+   <div className="mx-ticks">{[null,...row.trace].map((s,i)=><button key={i} aria-pressed={i===step} className={s?.result.error?'bad':''} onClick={()=>nextStep(i)}><b>{String(i).padStart(2,'0')}</b> {s?toolLabel(s,en):t('初始值','Expert')}{s?.result.error&&<OctagonAlert size={13}/>}</button>)}</div></div>
+  </div>
+  <Evidence {...{row,en,step}} key={row.dish_id+step}/>
+  <Feedback {...{row,data,en,r}} onRound={k=>{reset();setRound(k);setQuery('');setFilter('blend');setSelected('dish_1563295334')}}/>
+  </>}
+ </div>
+}
+
+function NetworkGraph({row,step,en,nextStep}){
+ const t=choose(en), n=row.trace.length
+ const active=row.trace[step-1]
+ const recent=typ(active), end=step===n, fail=row.status==='fallback'
+ const pos=[48,132,216,300]
+ const mood=(i)=>{const found=row.trace.slice(0,step).filter(s=>typ(s)===i)
+  return i===recent?(active.result.error?'denied':'hot'):found.length?(found.at(-1).result.error?'denied':'past'):'off'}
+ const route=i=>{
+   const found=row.trace.map((s,j)=>typ(s)===i?j+1:0).filter(Boolean)
+   if(!found.length)return
+   nextStep(found.find(k=>k>step)??found[0])
+ }
+ const final=end?(fail?'denied':'hot'):'off'
+ return <div className="mx-net">
+   <svg viewBox="0 0 1040 348" role="group" aria-label={t('模型架构与工具路径','Agent architecture and calls')}>
+    <defs>{['off','past','hot','denied'].map(s=><marker id={'arr-'+s} key={s} markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L8 4 0 8Z" fill={'var(--'+s+')'}/></marker>)}
+    <clipPath id="inputPhoto"><rect x="5" y="100" width="160" height="121" rx="10"/></clipPath></defs>
+    {[
+      ['M165 159 H195 V98 H235',step?'past':'hot'],
+      ['M165 166 H195 V238 H235',step?'past':'hot'],
+      ['M337 137 V196',step?'past':'hot'],
+      ...pos.map((y,i)=>['M439 '+(211+i*18)+' H'+(476+i*28)+' V'+y+' H608',mood(i)]),
+      ['M818 300 H855 V173 H891',final],
+    ].map(([d,s],j)=>{
+      const i=j-3,live=i>=0&&i<=3&&row.trace.some(k=>typ(k)===i)
+      return <g key={d} className={live?'mx-line-target':''} onClick={live?()=>route(i):undefined}><path d={d} fill="none" className={'edge '+s} markerEnd={'url(#arr-'+s+')'}/>{live&&<path d={d} fill="none" stroke="transparent" strokeWidth="14"/>}</g>
+    })}
+    <image href={row.image} x="5" y="100" width="160" height="121" clipPath="url(#inputPhoto)" preserveAspectRatio="xMidYMid slice"/>
+    <text x="85" y="246" className="graph-label">RGB</text>
+    <g className={'mx-box '+(step?'past':'hot')} onClick={()=>nextStep(0)} role="button" tabIndex={0} onKeyDown={e=>{if(e.key==='Enter')nextStep(0)}}><rect x="235" y="59" width="204" height="78" rx="10"/><text x="337" y="92">{t('营养专家 W2','W2 expert')}</text><text x="337" y="116" className="graph-label">{fmt(row.expert[1])} kcal</text></g>
+    <g className="mx-core"><rect x="235" y="196" width="204" height="84" rx="12"/><text x="337" y="231">Pi-Agent</text><text x="337" y="255" className="graph-label">Qwen2.5-VL · 7B</text></g>
+    {tools.map((k,i)=>{
+     const calls=row.trace.filter(s=>s.action.tool===k).length
+     const visited=row.trace.slice(0,step).filter(s=>s.action.tool===k).length
+     const Icon=icons[i]
+     return <g className={'mx-box '+mood(i)} role="button" tabIndex={calls?0:-1} aria-disabled={!calls} aria-label={k} key={k} onKeyDown={e=>{if(e.key==='Enter')route(i)}} onClick={()=>route(i)}>
+     <rect x="608" y={pos[i]-32} width="210" height="64" rx="10"/>
+     <Icon x="623" y={pos[i]-10} size={20}/><text x="657" y={pos[i]-3} style={{textAnchor:'start'}}>{steps(en)[i]}</text>
+     <text x="657" className="graph-label" y={pos[i]+17} style={{textAnchor:'start'}}>{k}</text>
+     {visited>1&&<text x="798" y={pos[i]-6}>×{visited}</text>}
+     </g>
+    })}
+    <g className={'mx-box '+final}><rect x="891" y="131" width="145" height="84" rx="11"/><text x="964" y="166">{end?status(row.status,en):t('等待提交','Pending')}</text>
+     <text className="graph-label" x="964" y="190">{end?fmt(row.prediction[1])+' kcal':'—'}</text></g>
+   </svg>
+   <div className="mx-mobile">
+    <div><img src={row.image} alt={row.dish_id}/><span>W2 · {fmt(row.expert[1])} kcal<br/><b>Pi-Agent</b></span><ArrowRight size={18}/><b>{end?status(row.status,en):t('等待提交','Pending')}<br/>{end&&fmt(row.prediction[1])+' kcal'}</b></div>
+    <div className="mx-mobile-tools">{tools.map((k,i)=><button className={mood(i)} key={k} disabled={!row.trace.some(s=>s.action.tool===k)} onClick={()=>route(i)}>{steps(en)[i]}<small>{k}</small></button>)}</div>
+   </div>
+ </div>
+}
+
+function Evidence({row,step,en}){
+ const t=choose(en),s=row.trace[step-1], i=typ(s),res=s?.result,a=s?.action, end=step===row.trace.length
+ const fields=en?['Weight','Calories','Protein','Fat','Carbs']:names
+ const recipe=row.trace.slice(0,step).filter(k=>k.result.blend).at(-1)
+ const calc=recipe?.result
+ const geometry=row.trace.slice(0,step).filter(k=>k.result.volume_cm3!=null).at(-1)?.result
+ const initial=step===0
+ const messages={
+  'shares must sum to one':'食材占比之和不等于 1','include all foods':'没有包含全部食材','unexpected or missing fields':'字段缺失或多余','use one of the four tools':'工具名称无效','give a short reason':'提交理由过长'
+ }
+ const hdr=initial?t('专家初值','Expert estimate'):a.tool||'invalid'
+ return <div className="mx-evidence">
+  <div className="mx-readout" aria-live="polite">
+    <div className="mx-kicker">{t('步骤','STEP')} {String(step).padStart(2,'0')} &nbsp; / &nbsp; {hdr}</div>
+    {initial?<p>{t('第 10 组从 RGB 图像预测五项数值，作为本次复核的起点。','Group 10 estimates five totals from RGB, providing the starting point for review.')}</p>:
+     res?.error?<p className="mx-error">{t('请求被拒绝','Rejected')} · {en?res.error:messages[res.error]||res.error}</p>:
+     i===0?<><h4>{res.reliable?t('几何信息通过检查','Geometry accepted'):t('几何信息可靠性不足','Geometry unreliable')}</h4>
+      <p>{t('体积','Volume')} {fmt(res.volume_cm3)} cm³　{t('高度 P90','Height P90')} {fmt(res.height_p90_cm,2)} cm<br/>{t('前景占比','Area')} {fmt(res.area_ratio*100)}%　{t('盘面内点率','Plane inliers')} {fmt(res.plane_inlier_ratio*100)}%</p></>:
+     i===1?<><h4>{t('食材档案','Food profiles')} · {Object.keys(res.profiles||{}).length}</h4>
+       {Object.entries(res.profiles||{}).map(([k,v])=><p key={k}>{getAlt(k,en)}　{fmt(v.density_g_cm3,3)} g/cm³ · {fmt(v.per_100g?.[0])} kcal/100 g</p>)}
+       {Object.keys(res.unresolved||{}).length>0&&<p>{t('未匹配','Unmatched')} · {Object.keys(res.unresolved).join(', ')}</p>}</>:
+     i===2?<><h4>{t('体积占比 → 估计重量','Volume share → mass')}</h4>
+       {a.items?.map(({food,share},j)=><p key={j}>{getAlt(food,en)}　{fmt(share*100,0)}% → {fmt(res.grams?.[food])} g</p>)}
+       <p>{t('配方热量','Recipe estimate')} {fmt(res.recipe?.[1])} kcal</p>
+       {!!res.blocked?.length&&<p>{t('未通过约束','Blocked')} · {res.blocked.join(', ')}</p>}</>:
+     <><h4>{status(row.status,en)}</h4>
+      {row.status==='blend'&&calc?<p>{t('估计体积','Estimated volume')} {fmt(geometry?.volume_cm3)} cm³ · {recipe.action.items.map(o=>getAlt(o.food,en)+' '+fmt(o.share*100,0)+'%').join(' / ')}<br/>
+       {t('热量估计采用','Calorie estimate uses')} {fmt((1-calc.alpha[1])*100,0)}% W2 + {fmt(calc.alpha[1]*100,0)}% {t('配方核算值','recipe estimate')}</p>:<p>{row.reason}</p>}</>}
+    {end&&row.status==='fallback'&&<p>{t('未能成功提交，系统回退至专家初值。','No valid commit. The system fell back to the expert.')}</p>}
+    {calc&&end&&row.status==='blend'&&<div className="mx-math">{fmt(row.expert[1],2)} × {fmt(1-calc.alpha[1],2)} + {fmt(calc.recipe[1],2)} × {fmt(calc.alpha[1],2)} ≈ <b>{fmt(row.prediction[1])} kcal</b></div>}
+    {end&&row.status==='blend'&&<details><summary>{t('查看 Agent 提交理由','Agent decision rationale')}</summary><p lang="en">{row.reason}</p></details>}
+    <details><summary>{t('查看原始输入与输出','View raw inputs and outputs')}</summary><pre>{JSON.stringify(s||{dish_id:row.dish_id,expert:row.expert},null,2)}</pre></details>
+  </div>
+  <table className="mx-numbers">
+   <thead><tr><th>{t('指标','Measure')}</th><th>W2</th><th>{t('最终值','Final')}</th><th>{t('修正量','Change')}</th><th>{t('标注','Label')}</th></tr></thead>
+   <tbody>{fields.map((k,j)=><tr key={k}><td>{k} <small>{unit(j)}</small></td><td>{fmt(row.expert[j])}</td><td><strong>{end?fmt(row.prediction[j]):'—'}</strong></td><td>{end?(row.delta[j]>0?'+':'')+fmt(row.delta[j],2):'—'}</td><td>{fmt(row.target[j])}</td></tr>)}</tbody>
+  </table>
+ </div>
+}
+
+function Feedback({row,r,data,en,onRound}){
+ const t=choose(en),[open,setOpen]=useState(false)
+ return <div className="mx-feedback">
+  <div className="mx-fb-head"><h3>{t('从单图反馈到一轮 RSI','From one dish to a round of RSI')}</h3>
+   <div>{data.rounds.map(x=><button key={x.round} aria-pressed={x.round===r.round} title={t('切换到本轮的融合样本','Show a blended dish from this round')} onClick={()=>onRound(x.round)}>{t('第 '+x.round+' 轮','Round '+x.round)}</button>)}</div>
+  </div>
+  <p>{t('这张图由初始策略 v0 处理。整轮汇总之后才提出候选策略，单张图不会触发一次更新。','The parent policy v0 processed this plate. A candidate is proposed after aggregating the whole round, never from one plate alone.')}</p>
+  <div className="mx-process">
+   {[
+    [Database,t('训练反馈','Feedback'),r.n_train+t(' 张训练图',' dishes'),r.eligible+t(' 张可参与融合校准',' eligible for calibration')],
+    [GitBranch,t('候选策略','Candidate'),r.parent+' → '+r.version,t('更新融合权重与规则','Adjust weights & rules')],
+    [ShieldCheck,t('验证门控','Validation'),fmt(r.gate_pmae,4)+'%','PMAE · '+r.gate_n+t(' 张筛选图',' validation dishes')],
+    [RotateCcw,t('回滚','Rewind'),t('保留 ','Keep ')+r.selected,'v0 · '+fmt(data.baseline.gate_pmae,4)+'%']
+   ].map(([Icon,tag,v,d],i)=><React.Fragment key={tag}>{i>0&&<span className="mx-path"><ArrowRight size={18}/></span>}<div className="mx-stage"><small><Icon size={16}/>{tag}</small><b>{v}</b><span>{d}</span></div></React.Fragment>)}
+  </div>
+  <div className="mx-gate"><span>{t('本轮 PMAE 比初始策略高 ','PMAE rose by ')}{fmt(r.gate_pmae-data.baseline.gate_pmae,4)}{t(' 个百分点，未达标。三轮均回滚，最终使用 v0。',' pp. All three proposals were rolled back. The final policy stayed at v0.')}</span><button onClick={()=>setOpen(!open)} aria-expanded={open}>{t('策略变更明细','Policy changes')}<ChevronDown size={16}/></button></div>
+  {open&&<div className="mx-changes">
+    <p><b>SKILL.md</b> {en?r.added_rule:r.round===1?'重量冲突超过 35% 时沿用专家结果。':'混合菜品沿用专家结果。'}</p>
+    <p><b>calibration.json</b> {t('重量 / 热量 / 蛋白质 / 脂肪 / 碳水','Weight / calories / protein / fat / carbs')}<br/>{data.baseline.alpha.join(' · ')}　→　{r.alpha.join(' · ')}</p>
+    <p><b>aliases.json</b> {t('本轮没有新增别名。','No aliases added.')}</p>
+    <p>{t('验收条件为 PMAE 至少下降 0.05 个百分点，异常回退率不高于 5%。训练图分三批，仅知识库排除当前批次。W2 曾在全部训练图上训练。','The gate requires at least 0.05 pp lower PMAE and at most 5% fallback. Only the knowledge base excluded the current partition. W2 was trained on all training images.')}</p>
+   </div>}
+ </div>
+}

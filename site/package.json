@@ -1,0 +1,8 @@
+{
+  "name":"beyond-the-plate",
+  "private":true,
+  "type":"module",
+  "scripts":{"build":"node build.mjs"},
+  "dependencies":{"react":"19.2.3","react-dom":"19.2.3","lucide-react":"0.563.0","@fontsource-variable/newsreader":"5.2.6","@fontsource-variable/dm-sans":"5.2.6"},
+  "devDependencies":{"esbuild":"0.25.12"}
+}
