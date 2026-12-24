@@ -72,7 +72,7 @@ export default function Methods({en,method,setMethod}){
   {method===1&&<FigureStage key="m1" Component={RecipeFigure} en={en} pair={[2,3]}
    pairLabels={[t('第 7 组 · 4-bit QLoRA + 相对深度','Group 7 · 4-bit QLoRA + Depth'),t('第 8 组 · 原生 BF16 LoRA + 相对深度','Group 8 · Native BF16 LoRA + Depth')]}/>}
   {method===2&&<FigureStage key="m2" Component={RlFigure} en={en} pair={[0,1]}
-   pairLabels={[t('监督训练基线（无强化学习）','Supervised Baseline (No RL)'),t('序列级优化（+GRPO）','Sequence Optimization (+GRPO)')]}/>}
+   pairLabels={[t('GRPO-1 · 单一 CIDEr-D 奖励实现','GRPO-1 · Single CIDEr-D Reward'),t('GRPO-2 · 综合语义奖励实现','GRPO-2 · Composite Semantic Reward')]}/>}
   {method===3&&<>
    <FigureStage key="m3-geo" id="geometry" Component={DepthFigure} en={en} pair={[3,4]}
     extraAction={<><a className="fg-btn" href="#agent"><ArrowDown size={15}/>{t('第 6 组 Pi-Agent','G6 Pi-Agent')}</a><a className="fg-btn" href="#trace"><ArrowDown size={15}/>{t('逐图回放','Traces')}</a></>}
