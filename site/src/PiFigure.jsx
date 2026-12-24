@@ -78,45 +78,68 @@ function Policy({en}){
  const t=(a,b)=>en?b:a
  const data=window.PI_DATA
  const rounds=data?.rounds||[]
+ // Mirrors Inference's exact 2-tier architecture:
+ // TOP tier  (y=6..182):  External Workspace layer (the ONLY mutable layer in RSI -> tree.jsonl)
+ // BOTTOM tier (y=198..444): Frozen execution engine (same Pi-Core+W2+Tools) -> Batch Proposer -> External Verifier
  return <>
-  <Panel x={6} y={6} w={274} h={370} title={t('①  冻结内核与初始 v0','①  Frozen core & root v0')} badge="tree.jsonl"/>
-  <Panel x={296} y={6} w={506} h={370} title={t('②  分批汇总训练轨迹 → 独立提出候选','②  Batch traces → independent proposals')} badge={t('均从 v0 分支','Forked from v0')}/>
-  <Panel x={818} y={6} w={376} h={370} title={t('③  外部验证器重放 → 未达标回滚','③  External verifier → rewind')} badge="96 Val Dishes"/>
+  {/* TOP TIER: Mutable External Workspace (aligns with Inference's top Workspace bar) */}
+  <Panel x={6} y={6} w={1188} h={176} dashed title={t('外置策略层  Workspace 演化树 (tree.jsonl · RSI 唯一允许修改层)','External Policy Layer · Workspace Tree (tree.jsonl · Only Mutable Layer)')} badge={t('三轮均回滚至 v0','All 3 rewound to v0')}/>
 
-  <Box x={24} y={58} w={238} h={72} tone="blue" title="Pi-Core + W2 + Tools" sub={t('权重与工具全程冻结','Frozen weights & tools')}
-   info={t('RSI 严禁修改模型参数与工具代码，只允许提议新的外置 Workspace 配置文件（SKILL.md / calibration.json）。','RSI never mutates model weights or tool code—only proposes new external Workspace configs.')}/>
-  <Line d="M143 130 V166" tone="blue"/>
-  <Box x={24} y={166} w={238} h={76} tone="navy" title="Root v0 · α = 0.12" sub={t('96 图门控 PMAE 26.8817%','96-dish gate 26.8817%')}
-   info={t('初始策略 v0：五项步长均为 0.12，无额外限制规则。后续 v1、v2、v3 均直接从 v0 派生。','Initial policy v0: uniform α=0.12 and empty SKILL.md. All three proposals branch directly from v0.')}/>
-  <Line d="M143 242 V276" tone="blue"/>
-  <Box x={24} y={276} w={238} h={78} tone="gray" title={t('2,338 条训练反馈轨迹','2,338 training traces')} sub={t('分 3 批 · 780 / 779 / 779 张','3 batches · 780 / 779 / 779')}
-   info={t('按整批误差搜索最优步长 α 并归纳高受损拦截规则，避免单张图噪声干扰策略。','Aggregates full ~780-dish batches to search α and propose guardrail rules rather than reacting to single dishes.')}/>
+  <Box x={24} y={52} w={218} h={108} tone="navy" size={15} subSize={12} title="Root · v0" sub="α = 0.12 · SKILL = ∅"
+   info={t('初始父版本 v0：五项融合步长均为 0.12，SKILL.md 无附加限制。由于后续候选均未通过门控，v1、v2、v3 全部从 v0 独立分支。','Initial root policy v0 (uniform α=0.12, empty SKILL.md). Because no child passed the gate, v1–v3 all fork independently from v0.')}>
+   <Pill x={46} y={128} w={174} h={22} tone="purple" size={11} text={t('最终冻结指针','Final active pointer')}/>
+  </Box>
 
-  <Line d="M262 204 H288 V94 H316" tone="purple"/>
-  <Line d="M288 204 H316" tone="purple"/>
-  <Line d="M288 204 V314 H316" tone="purple"/>
+  {/* Horizontal 3-branch star fork from v0 -> v1 / v2 / v3 */}
+  <Line d="M242 106 H274 V68 H298" tone="purple"/>
+  <Line d="M274 106 H298" tone="purple"/>
+  <Line d="M274 106 V144 H298" tone="purple"/>
+
   {rounds.map((r,i)=>{
-    const y=94+110*i
-    return <React.Fragment key={r.version}>
-      <Box x={316} y={y-40} w={468} h={80} tone="purple" size={14.5} subSize={12.5}
-       title={`${r.version} (父节点 ${r.parent})  ·  `+(i===0?t('新增规则：重量冲突 >35% 保底 W2','Rule: mass conflict >35% → W2'):t('新增规则：多食材混合盘保底 W2','Rule: mixed plate → W2'))}
-       sub={'α = ['+r.alpha.map(a=>a.toFixed(2)).join(', ')+']  ·  '+t(`可校准 ${r.eligible}/${r.n_train} 张`,`${r.eligible}/${r.n_train} eligible`)}
-       info={t(`第 ${r.round} 轮候选 (${r.version})：在 ${r.eligible} 张通过安检的训练图上拟合五项步长 α，并向 SKILL.md 写入一条拦截规则。`,`Round ${r.round} (${r.version}): fits 5 α weights on ${r.eligible} eligible dishes and proposes 1 SKILL.md rule.`)}/>
-      <Line d={`M784 ${y} H838`} tone="purple"/>
-      <Box x={838} y={y-40} w={336} h={80} tone="red" size={14.5} subSize={12.5}
-       title={`Gate PMAE  ${r.gate_pmae.toFixed(4)}%`}
-       sub={t('未达标 · 回滚至 v0','Rejected · Rewind to v0')+`  (+${(r.gate_pmae-data.baseline.gate_pmae).toFixed(4)} pp)`}
-       info={t(`独立验证器 verifier.py 在 96 张验证图重放：PMAE 比 v0 (26.8817%) 上升 ${(r.gate_pmae-data.baseline.gate_pmae).toFixed(4)} pp，自动拒绝并回滚至 v0。`,`verifier.py replay on 96 held-out dishes: PMAE rose +${(r.gate_pmae-data.baseline.gate_pmae).toFixed(4)} pp vs v0; rejected and rewound.`)}/>
-    </React.Fragment>
+   const y=68+38*i
+   const rule=i===0?t('规则：重量冲突 >35% 保底 W2','Rule: mass conflict >35% → W2'):t('规则：多食材混合盘保底 W2','Rule: mixed plate → W2')
+   const diff=(r.gate_pmae-data.baseline.gate_pmae).toFixed(4)
+   return <React.Fragment key={r.version}>
+    <Box x={298} y={y-16} w={512} h={32} tone="purple" size={12.5}
+     title={`${r.version} ← v0  ·  ${rule}  ·  α = [${r.alpha.map(a=>a.toFixed(2)).join(', ')}]`}
+     info={t(`第 ${r.round} 轮候选 (${r.version})：汇总本批 ${r.eligible}/${r.n_train} 张可校准样本，按五项分别搜索最优 α 并提议一条 SKILL.md 拦截规则。`,`Round ${r.round} (${r.version}): fits per-target α on ${r.eligible}/${r.n_train} eligible dishes and proposes one SKILL.md rule.`)}/>
+    <Line d={`M810 ${y} H848`} tone="purple"/>
+    <Box x={848} y={y-16} w={328} h={32} tone="red" size={12.5}
+     title={t(`96 图门控 +${diff} pp  →  拒绝 · 回滚 v0`,`96-dish gate +${diff} pp  →  Rewind to v0`)}
+     info={t(`独立验证器 verifier.py 在固定 96 张验证图重放：PMAE 由 26.8817% 升至 ${r.gate_pmae.toFixed(4)}% (+${diff} pp)，自动拒绝合入并回滚至 v0。`,`verifier.py replay on 96 validation dishes: PMAE rose from 26.8817% to ${r.gate_pmae.toFixed(4)}% (+${diff} pp), triggering rewind to v0.`)}/>
+   </React.Fragment>
   })}
 
-  <Line d="M1006 376 V404" tone="teal"/>
-  <Box x={818} y={404} w={376} h={74} tone="teal" size={14} subSize={12} title={t('verifier.py 验收门槛','verifier.py paired gate')} sub={t('轨迹重放一致 & ΔPMAE ≤ −0.05 pp','Exact replay & ΔPMAE ≤ −0.05 pp')}
-   info={t('独立进程重算每条轨迹并校验验证集提升，拦住因训练折分布偏移带来的过拟合策略。','Out-of-process replay catches overfit batch updates before they can touch the test split.')}/>
-  <Line d="M818 441 H802" tone="teal"/>
-  <Box x={296} y={404} w={506} h={74} tone="orange" size={14.5} subSize={12} title={t('三轮候选全部回滚 · 锁定冻结 v0','All 3 proposals rewound · Freeze v0')} sub={t('验证门控起到“安全保险丝”作用，杜绝策略漂移','Gate acts as a safety fuse preventing policy drift')}/>
-  <Line d="M296 441 H280" tone="orange"/>
-  <Box x={6} y={404} w={274} h={74} tone="navy" size={14.5} subSize={12.5} title={t('最终测试集评测 (506 张)','Test evaluation (506 dishes)')} sub={t('沿用冻结 v0 策略输出','Evaluated with frozen v0')}/>
+  {/* BOTTOM TIER: Aligns 1-to-1 with Inference's execution pipeline (frozen) + RSI feedback loop */}
+  <Panel x={6} y={204} w={374} h={238} title={t('①  冻结执行体（同单图 Pi-Agent）','①  Frozen engine (same Pi-Agent)')} badge={t('权重与代码冻结','Frozen weights')}/>
+  <Panel x={398} y={204} w={374} h={238} title={t('②  整批残差聚合与提议','②  Batch residual proposer')} badge="feedback.py"/>
+  <Panel x={790} y={204} w={404} h={238} title={t('③  外部独立验证与门控','③  Decoupled external verifier')} badge="verifier.py"/>
+
+  {/* Box 1: Frozen Pi-Agent running 2,338 dishes */}
+  <Line d="M133 182 V204" tone="purple" dashed/>
+  <Box x={24} y={250} w={338} h={74} tone="blue" size={14.5} subSize={12} title="W2 + Pi-Core (312 tok) + 4 Tools" sub={t('与单图架构完全一致 · 全程不改权重','Identical to per-dish loop · Frozen')}
+   info={t('RSI 阶段直接复用左图完全相同的冻结推理架构，绝不微调 7B 权重或修改工具代码。','Reuses the exact frozen per-dish pipeline without ever mutating LLM weights or tool code.')}/>
+  <Line d="M193 324 V348" tone="blue"/>
+  <Box x={24} y={348} w={338} h={74} tone="gray" size={14} subSize={12} title={t('分 3 批运行 2,338 张训练图','Run 3 batches (2,338 dishes)')} sub={t('780 / 779 / 779 张 → 写入 JSONL 轨迹','780 / 779 / 779 → JSONL audit traces')}
+   info={t('每张图独立输出 JSONL 轨迹（含 W2 初值、工具返回值与融合候选），绝不按单张图噪声实时改策略。','Logs per-dish JSONL trajectories across 3 partitions; never updates policy from single-dish noise.')}/>
+
+  {/* Box 2: Batch proposer -> writes upward to Workspace candidates */}
+  <Line d="M362 385 H389 V288 H416" tone="gray"/>
+  <Box x={416} y={250} w={338} h={74} tone="orange" size={14} subSize={12} title={t('聚合整批可校准样本残差','Aggregate batch residuals')} sub={t('网格搜索五项最优 α · 挖掘受损模式','Grid-search α ∈ ℝ^{5} · Mine error rules')}
+   info={t('仅对整批通过三道安检的样本统计残差，分别搜索五项融合步长 α，并归纳高频受损的盘型写入 SKILL.md 候选。','Aggregates eligible dishes in the batch to search per-target α and mine high-error guardrails for SKILL.md.')}/>
+  <Line d="M585 324 V348" tone="orange"/>
+  <Box x={416} y={348} w={338} h={74} tone="purple" size={14} subSize={12} title={t('生成新 Workspace 分支','Propose new Workspace branch')} sub="v0 → v1 / v2 / v3  (SKILL + α)"
+   info={t('把候选规则与步长写成新的外置版本文件并提交给外部验证器，不覆盖父版本 v0。','Writes candidate config files as a new tree branch without overwriting parent v0.')}/>
+  <Line d="M585 204 V182" tone="purple"/>
+
+  {/* Box 3: External Verifier -> replays & judges upward */}
+  <Line d="M754 385 H781 V288 H808" tone="purple"/>
+  <Box x={808} y={250} w={368} h={74} tone="teal" size={14} subSize={12} title={t('96 张独立验证图 · 确定性重放','96 held-out dishes · Exact replay')} sub={t('离线复算全部工具公式与融合值','Replays tool math & blend formula')}
+   info={t('独立进程 verifier.py 重新核验每条轨迹与五项融合计算，防止策略作弊或格式异常。','Out-of-process verifier.py recomputes every tool step and checks numeric consistency.')}/>
+  <Line d="M992 324 V348" tone="teal"/>
+  <Box x={808} y={348} w={368} h={74} tone="orange" size={14} subSize={12} title={t('配对验收门控 → 晋升或回滚','Paired gate → Promote or Rewind')} sub="ΔPMAE ≤ −0.05 pp  &  Fallback ≤ 5%"
+   info={t('三轮候选均未达标，全部自动回滚至 v0；RSI 起到“安全保险丝”作用，最终冻结 v0 用于 506 张测试集。','All 3 proposals failed the paired threshold and rewound to v0, preventing overfit policy drift.')}/>
+  <Line d="M992 204 V182" tone="red"/>
  </>
 }
 
@@ -130,7 +153,7 @@ export default function PiFigure({en,initialMode=0}){
   delta={mode
    ?t('核心逻辑：绝不让 Agent 在无监督下改自己代码；只演化 3 个外置配置文件并由外部 verifier.py 重放验收。三轮候选均未达标，全部诚实回滚至 v0。','Core logic: only 3 external config files may evolve, audited out-of-process by verifier.py. All 3 candidates failed the 96-dish gate and rewound to v0.')
    :t('核心逻辑：大模型只负责“看图识菜与估占比”，物理加减乘除全交确定性工具，再经三道硬安检过滤掉 347 张高风险餐盘，仅对 159 张高置信样本融合 12%，PMAE 降至 23.3585%。','Core logic: Qwen handles visual naming/shares while tools do deterministic math; 3 hard gates filter 347 risky dishes and safely blend 159 (23.4558% → 23.3585%).')}
-  height={mode?490:452}
+  height={452}
   legend={mode
    ?[['blue',t('固定内核与工具','Frozen core & tools')],['purple',t('Workspace 候选','Workspace proposals')],['red',t('未达标回滚','Rejected & rewound')],['teal',t('外部验证器','External verifier')]]
    :[['blue',t('W2 保底主线','W2 fallback path')],['teal',t('确定性白盒工具','Deterministic tools')],['red',t('三道硬安检','3 safety gates')],['orange',t('保守残差融合','Conservative blend')],['purple',t('外置只读策略','Read-only policy')]]}
