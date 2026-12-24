@@ -1,24 +1,22 @@
 import React,{useState} from 'react'
-import {Figure,Panel,Box,Cube3D,OpNode,Pill,Line,Txt,Photo,Tokens} from './FigureKit.jsx'
+import {Figure,Panel,Box,Cube3D,OpNode,Line,Txt,Photo,Tokens} from './FigureKit.jsx'
 
 function GlobalRoutes({en,photo,mode}){
  const t=(a,b)=>en?b:a
- // mode: 0 = G6 RGB baseline, 1 = rgb-extra, 2 = G9 relative depth, 3 = G10 metric depth (W2)
+ // mode: 0 = G1 RGB baseline, 1 = G2 RGB continued, 2 = G3 relative depth, 3 = G4 metric depth (W2)
  const hasDepth=mode>=2
  const isMetric=mode===3
  const isWarm=mode>=1
  return <>
   <Panel x={6} y={6} w={392} h={396} tone="blue" title={t('①  冻结 7B 视觉塔与单目深度分支','①  Frozen 7B vision & monocular depth')} badge={hasDepth?(isMetric?'RGB + DA3 Metric':'RGB + V2 Rel'):'RGB Only'}/>
-  <Panel x={412} y={6} w={424} h={396} tone="orange" title={t('②  序列拼接与 28 层 QLoRA 语言主干','②  Sequence concat & 28-layer QLoRA LLM')} badge={isWarm?t('从第 6 组续训 4 轮','Warm-start +4 ep'):t('从原始 7B 训 8 轮','From scratch 8 ep')}/>
-  <Panel x={850} y={6} w={344} h={396} tone="teal" title={t('③  提示词末位五项整盘回归','③  Prompt-end whole-plate regression')} badge={mode===3?'W2 · 23.4558%':' ℝ⁵ Totals'}/>
+  <Panel x={412} y={6} w={424} h={396} tone="orange" title={t('②  序列拼接与 28 层 QLoRA 语言主干','②  Sequence concat & 28-layer QLoRA LLM')} badge={isWarm?t('从第 1 组续训 4 轮','Warm-start +4 ep'):t('从原始 7B 训 8 轮','From scratch 8 ep')}/>
+  <Panel x={850} y={6} w={344} h={396} tone="teal" title={t('③  提示词末位五项整盘回归','③  Prompt-end whole-plate regression')} badge={mode===3?'W2 · 23.4558%':'ℝ⁵ Totals'}/>
 
-  {/* RGB Branch */}
   <Photo x={22} y={54} w={104} h={80} src={photo} label="640×480 RGB"/>
   <Line d="M126 94 H150" tone="blue"/>
   <Box x={150} y={50} w={232} h={88} tone="blue" title="Qwen2.5-VL-7B 视觉编码器" sub={t('32 层 ViT + 2×2 Merger · 全程冻结','32L ViT + 2×2 Merger · Frozen')}
-   info={t('实验对比证明：在 2,338 张训练样本规模下，冻结 7B 原生视觉塔与 Merger 比微调视觉端泛化更稳（测试 PMAE 全线下降 0.35–0.94 pp）。','Empirical finding: on 2,338 training dishes, keeping the 7B vision tower & Merger frozen generalizes better than visual fine-tuning (−0.35 to −0.94 pp test PMAE).')}/>
+   info={t('在 2,338 张训练样本规模下，冻结 7B 原生视觉塔与 Merger 比解冻微调视觉端泛化更稳，成为任务三极限挑战的统一视觉基座。','On 2,338 training dishes, keeping the 7B vision tower & Merger frozen generalizes more reliably than visual fine-tuning.')}/>
 
-  {/* Depth Branch (active in Mode 2 & 3, contrasted as disabled control in Mode 0 & 1) */}
   {hasDepth?<>
    <Line d="M74 152 V216 H96" tone={isMetric?'teal':'purple'}/>
    <Box x={96} y={178} w={156} h={76} tone={isMetric?'teal':'blue'} size={14}
@@ -32,14 +30,13 @@ function GlobalRoutes({en,photo,mode}){
     info={isMetric?t('关键改进：所有图片共用训练集统计的同一对常数 (μ_train, σ_train) 标准化并重采样至 64×64，严格保留跨餐盘的真实物理厚度差异。','Key design: normalizes every dish with the exact same training-set constants (μ_train, σ_train) into 64×64, preserving cross-dish physical height scale.'):t('每张图单独按自身 2% 和 98% 分位点拉伸到 [0,1]，虽然对比度固定，但平盘薄菜与高堆满盘菜的跨图绝对高度差被抹平。','Stretches each image independently by its own 2nd–98th percentiles to [0,1], erasing absolute cross-dish height differences.')}/>
    <Line d="M240 254 V290" tone="orange"/>
    <Box x={96} y={290} w={288} h={84} tone="orange" title="DepthAdapter (可训练卷积投影)" sub={t('Conv2d×2 + Pool(4×4) → Linear(3584) · 零初始化','2×Conv + 4×4 Pool → 3584-D · Zero-init')}
-    info={t('末层权重零初始化：续训第 0 步输出与第 6 组 W1 完全等价，随后以 2e-4 学习率渐进融入全局几何条件向量 d ∈ ℝ³⁵⁸⁴。','Zero-initialized last layer preserves exact W1 predictions at step 0, smoothly learning a 3584-D global depth vector at lr=2e-4.')}/>
+    info={t('末层权重零初始化：续训第 0 步输出与第 1 组 W1 完全等价，随后以 2e-4 学习率渐进融入全局几何条件向量 d ∈ ℝ³⁵⁸⁴。','Zero-initialized last layer preserves exact W1 predictions at step 0, smoothly learning a 3584-D global depth vector at lr=2e-4.')}/>
   </>:<>
    <Box x={36} y={196} w={332} h={154} tone="gray" dashed title={mode===0?t('无几何分支（纯 RGB 基准起点 W1）','No geometry branch (Pure RGB anchor W1)'):t('无几何分支（同预算纯 RGB 续训对照）','No geometry branch (Matched-budget RGB control)')}
-    sub={mode===0?t('确定冻结视觉端最佳第 5 轮权重','Establishes epoch-5 checkpoint W1'):t('隔离“多训 4 轮”本身带来的 0.33 pp 误差下降','Isolates the −0.33 pp gain from +4 epochs of continued training')}
-    info={mode===0?t('第 6 组仅靠单张 RGB 训练 8 轮（第 5 轮验证最优），测试 PMAE 23.8396%，总重量 MAE 30.324 g，作为后续所有路线的共同初始化起点 W1。','Group 6 trains on RGB only (best epoch 5, test PMAE 23.8396%), serving as shared warm-start checkpoint W1.'):t('从第 6 组第 5 轮出发，按第 9–11 组完全相同的批次（4×2）与学习率再训 4 轮纯 RGB（测试 PMAE 23.5125%），用于严格剥离额外训练轮数的收益。','Continues training W1 for 4 pure-RGB epochs under identical hyperparameters (test PMAE 23.5125%) to control for extra training steps.')}/>
+    sub={mode===0?t('确立冻结视觉端第 5 轮共享起点权重 W1','Establishes epoch-5 checkpoint W1'):t('隔离“多训 4 轮”本身带来的 0.33 pp 误差下降','Isolates the −0.33 pp gain from +4 epochs of continued training')}
+    info={mode===0?t('第 1 组仅靠单张 RGB 训练 8 轮（第 5 轮验证最优），测试 PMAE 23.8396%，总重量 MAE 30.324 g，作为第 2–5 组的共同初始化起点 W1。','Group 1 trains on RGB only (best epoch 5, test PMAE 23.8396%), serving as shared warm-start checkpoint W1.'):t('从第 1 组第 5 轮出发，按第 3–5 组完全相同的批次（4×2）与学习率再训 4 轮纯 RGB（测试 PMAE 23.5125%），用于严格剥离额外训练轮数的收益。','Continues training W1 for 4 pure-RGB epochs under identical hyperparameters (test PMAE 23.5125%) to control for extra training steps.')}/>
   </>}
 
-  {/* Panel 2: Sequence & QLoRA LLM */}
   <Line d="M382 94 H432" tone="blue"/>
   <Tokens x={432} y={66} w={172} h={34} n={4} labels={['v₁','v₂','…','vₘ']} tone="blue"/>
   <Tokens x={614} y={66} w={132} h={34} n={3} labels={['p₁','…','p_end']} tone="purple"/>
@@ -59,7 +56,6 @@ function GlobalRoutes({en,photo,mode}){
   <Box x={432} y={206} w={384} h={168} tone="orange" title="Qwen2.5-VL-7B 解码器 (×28 层 · NF4 QLoRA)" sub={t('GQA + SwiGLU · 语言 LoRA r=16, α=32 (lr = 2e-5)','28L LLM · NF4 + LoRA r=16 on q/k/v/o & MLP')}
    info={t('7B 语言主干隐藏维度 3584，采用 4-bit NF4 双重量化加载，仅微调 28 层语言注意力与 MLP 的低秩适配器（有效批次 4×2=8）。','28-layer 3584-D LLM in 4-bit NF4 with r=16 LoRA adapters on all attention and MLP projections (effective batch 8).')}/>
 
-  {/* Panel 3: Global Regression Head */}
   <Line d="M816 290 H872 V96" tone="orange"/>
   <Box x={872} y={56} w={300} h={68} tone="blue" title={t('提取末位隐状态  h_end ∈ ℝ³⁵⁸⁴','Final prompt hidden state  h_end ∈ ℝ³⁵⁸⁴')} sub={t('汇聚全盘视觉与全局几何特征','Aggregates full-plate visual & depth cues')}/>
   <Line d="M1022 124 V158" tone="orange"/>
@@ -77,15 +73,15 @@ function GlobalRoutes({en,photo,mode}){
 
   <Box x={6} y={414} w={1188} h={42} tone="gray" size={13.5}
    title={[
-    t('起点基准：冻结 7B 视觉塔避免小样本过拟合，确立纯 RGB 基线 (23.8396%) 并提供后续各组共享起点权重 W1','Anchor baseline: freezing 7B vision avoids overfitting (23.8396% PMAE) and provides shared checkpoint W1'),
-    t('严格对照：证明第 6→10 组的总提升 (−0.3838 pp) 中，约 −0.3271 pp 来自继续训练，−0.0566 pp 来自绝对深度特征','Controlled ablation: isolates −0.3271 pp from continued training vs. −0.0566 pp from metric depth'),
-    t('相对深度局限：逐图 [p2, p98] 归一化抹除了跨图真实高低差，相比同预算纯 RGB 续训仅微降 0.0491 pp','Relative depth limitation: per-image [p2, p98] stretching erases cross-plate physical height scale (−0.0491 pp vs RGB+)'),
-    t('W2 选型结论：DA3 绝对深度 + 固定训练集统计量取得全部回归组最低测试 PMAE (23.4558%)，作为第 12 组 Pi-Agent 的预测专家','W2 selection: DA3 metric depth with fixed training stats achieves lowest regressor test PMAE (23.4558%), serving as Pi-Agent expert')
+    t('第 1 组基准：冻结 7B 视觉塔避免小样本过拟合，确立纯 RGB 基线 (23.8396%) 并提供第 2–5 组共享起点 W1','Group 1 anchor: freezing 7B vision avoids overfitting (23.8396% PMAE) and provides shared checkpoint W1'),
+    t('第 2 组对照：证明第 1→4 组的总提升 (−0.3838 pp) 中，约 −0.3271 pp 来自继续训练，−0.0566 pp 来自绝对深度特征','Group 2 control: isolates −0.3271 pp from continued training vs. −0.0566 pp from metric depth'),
+    t('第 3 组相对深度：逐图 [p2, p98] 归一化抹除了跨图真实高低差，相比第 2 组纯 RGB 续训仅微降 0.0491 pp','Group 3 relative depth: per-image [p2, p98] stretching erases cross-plate physical height scale (−0.0491 pp vs G2)'),
+    t('第 4 组 W2 选型：DA3 绝对深度 + 固定训练集统计量取得全部回归组最低测试 PMAE (23.4558%)，作为第 6 组 Pi-Agent 的预测专家','Group 4 (W2): DA3 metric depth with fixed training stats achieves lowest regressor test PMAE (23.4558%), serving as Group 6 Pi-Agent expert')
    ][mode]}/>
  </>
 }
 
-function VolumeRoute11({en,photo}){
+function VolumeRoute5({en,photo}){
  const t=(a,b)=>en?b:a
  return <>
   <Panel x={6} y={6} w={424} h={408} tone="teal" title={t('①  SAM 前景 + DA3 盘面拟合体积积分','①  SAM mask + DA3 support-plane volume')} badge="cm³ Integration"/>
@@ -113,7 +109,6 @@ function VolumeRoute11({en,photo}){
    info={t('分出两条物理量通路：① H_m×W_m 个局部块体积 V_{r,c} 对齐每个视觉 Token；② 整盘总体积 V_total 直连最终回归头。','Produces two physical streams: per-patch local volumes V_{r,c} (cm³) and scalar whole-plate volume V_total (cm³).')}/>
   <Line d="M335 282 V306" tone="teal"/>
 
-  {/* Panel 2: Token-level local volume injection */}
   <Line d="M412 76 H466" tone="blue"/>
   <Tokens x={466} y={58} w={224} h={34} n={5} labels={['v₁,₁','v₁,₂','…','v_{r,c}','v_M']} tone="blue"/>
   <Line d="M414 334 H498 V192" tone="orange"/>
@@ -125,9 +120,8 @@ function VolumeRoute11({en,photo}){
   <Line d="M756 75 H784 V224" tone="orange"/>
 
   <Box x={466} y={224} w={364} h={160} tone="orange" title="Qwen2.5-VL-7B 解码器 (×28 层 · NF4 QLoRA)" sub={t('视觉 Token 含局部体积 + 整盘提示词 → h_end','Spatially volume-aware tokens → h_end')}
-   info={t('从第 6 组 W1 权重续训 4 轮：验证集五项平均 PMAE 在所有重跑组中最低（26.2773%）。','Warm-started from W1 for 4 epochs; achieves the lowest validation mean PMAE (26.2773%) among all groups.')}/>
+   info={t('从第 1 组 W1 权重续训 4 轮：验证集五项平均 PMAE 在全部回归组中最低（26.2773%）。','Warm-started from Group 1 (W1) for 4 epochs; achieves the lowest validation mean PMAE (26.2773%) among all regressors.')}/>
 
-  {/* Panel 3: Total volume linear bypass */}
   <Line d="M830 304 H884 V116" tone="orange"/>
   <Box x={884} y={66} w={290} h={78} tone="orange" title={t('语义回归主干  global_head(h_end)','Semantic global_head(h_end)')} sub="LayerNorm → MLP(3584→256→5)"/>
   <Line d="M414 372 H952 V246" tone="teal"/>
@@ -139,7 +133,7 @@ function VolumeRoute11({en,photo}){
   <Line d="M1029 293 V316" tone="teal"/>
   <Box x={884} y={316} w={290} h={78} tone="teal" title={t('Softplus × σ_train → 五项整盘预测','Softplus × σ_train → 5 plate totals')} sub={t('验证 PMAE 26.2773% (最优) · 测试 23.5331%','Val PMAE 26.2773% (best) · Test 23.5331%')}/>
 
-  <Box x={6} y={426} w={1188} h={42} tone="gray" size={13.5} title={t('对比第 10 组：第 11 组将体积显式编码进网络并在验证集夺冠 (26.28%)，但黑盒回归仍不感知具体食材密度——启发第 12 组改用 Pi-Agent 白盒查表融合','vs. Group 10: explicit spatial volume wins on validation (26.28%) but still lacks per-food density lookup, motivating Group 12 Pi-Agent')}/>
+  <Box x={6} y={426} w={1188} h={42} tone="gray" size={13.5} title={t('对比第 4 组：第 5 组将体积显式编码进网络并在验证集夺冠 (26.28%)，但黑盒回归仍不感知具体食材密度——启发第 6 组改用 Pi-Agent 白盒查表融合','vs. Group 4: explicit spatial volume wins on validation (26.28%) yet still lacks per-food density lookup, motivating Group 6 Pi-Agent')}/>
  </>
 }
 
@@ -148,25 +142,25 @@ export default function DepthFigure({en,initialMode=3}){
  const t=(a,b)=>en?b:a
  const photo=window.DEMO_DATA.dishes[1].image
  const titles=[
-  [t('任务三 · 第 6 组：Qwen2.5-VL-7B 纯 RGB 冻结视觉基线 (W1)','Task 3 · Group 6: Qwen2.5-VL-7B Pure RGB Frozen-Vision Baseline (W1)'),t('冻结 32 层 ViT 与 Merger，仅训练 28 层语言 QLoRA 与整盘五项回归头','Freezes 32-layer ViT & Merger; trains 28-layer LLM QLoRA and 5-target global regression head')],
-  [t('任务三 · 纯 RGB 续训对照 (rgb-extra)：控制额外训练预算','Task 3 · Continued Pure-RGB Control (rgb-extra)'),t('从第 6 组第 5 轮出发按相同 4 轮预算续训纯 RGB，严格剥离多训轮数的收益','Continues training W1 for 4 pure-RGB epochs to isolate training-budget effects from geometry')],
-  [t('任务三 · 第 9 组：相对深度全局向量注入','Task 3 · Group 9: Per-Image Normalized Relative Depth Injection'),t('V2 Small 预测深度经逐图 [p2, p98] 归一化后，由 DepthAdapter 注入提示词末位','Depth Anything V2 Small [p2, p98] normalized depth projected into final prompt position')],
-  [t('任务三 · 第 10 组：DA3 绝对深度全局注入（胜出回归专家 W2）','Task 3 · Group 10: DA3 Metric Depth Global Injection (Selected Expert W2)'),t('领域微调 DA3 米制深度按训练集固定统计量标准化，保留跨餐盘真实物理高度尺度','Domain-tuned DA3 metric depth standardized by fixed training stats, preserving cross-plate physical scale')],
-  [t('任务三 · 第 11 组：SAM 前景 + 盘面空间体积双路融合','Task 3 · Group 11: SAM Foreground + Support-Plane Spatial Volume Fusion'),t('RANSAC 拟合盘面换算 cm³ 体积，同时按视觉网格逐 Token 注入并将总体积旁路直连回归头','Integrates cm³ volume above RANSAC plate plane, injecting per-patch local volumes plus a total-volume head bypass')]
+  [t('任务三极限挑战 · 第 1 组：Qwen2.5-VL-7B 纯 RGB 基线 (W1)','Task 3 Challenge · Group 1: Qwen2.5-VL-7B Pure RGB Baseline (W1)'),t('冻结 32 层 ViT 与 Merger，仅训练 28 层语言 QLoRA 与整盘五项回归头','Freezes 32-layer ViT & Merger; trains 28-layer LLM QLoRA and 5-target global regression head')],
+  [t('任务三极限挑战 · 第 2 组：纯 RGB 续训对照','Task 3 Challenge · Group 2: Continued Pure-RGB Control'),t('从第 1 组第 5 轮出发按相同 4 轮预算续训纯 RGB，严格剥离多训轮数的收益','Continues training W1 for 4 pure-RGB epochs to isolate training-budget effects from geometry')],
+  [t('任务三极限挑战 · 第 3 组：相对深度全局向量注入','Task 3 Challenge · Group 3: Relative Depth Global Injection'),t('V2 Small 预测深度经逐图 [p2, p98] 归一化后，由 DepthAdapter 注入提示词末位','Depth Anything V2 Small [p2, p98] normalized depth projected into final prompt position')],
+  [t('任务三极限挑战 · 第 4 组：DA3 绝对深度全局注入（胜出专家 W2）','Task 3 Challenge · Group 4: DA3 Metric Depth Injection (Expert W2)'),t('领域微调 DA3 米制深度按训练集固定统计量标准化，保留跨餐盘真实物理高度尺度','Domain-tuned DA3 metric depth standardized by fixed training stats, preserving cross-plate physical scale')],
+  [t('任务三极限挑战 · 第 5 组：SAM 前景 + 盘面空间体积双路融合','Task 3 Challenge · Group 5: SAM + Support-Plane Spatial Volume Fusion'),t('RANSAC 拟合盘面换算 cm³ 体积，同时按视觉网格逐 Token 注入并将总体积旁路直连回归头','Integrates cm³ volume above RANSAC plate plane, injecting per-patch local volumes plus a total-volume head bypass')]
  ]
  const deltas=[
-  t('7B 起点基线：测试平均 PMAE 23.8396%（重量 MAE 30.324 g），比微调视觉端（第 7 组 24.3234%）低 0.4838 pp，选为共同起点 W1。','7B baseline: 23.8396% test PMAE, outperforming visual fine-tuning (24.3234%) by 0.48 pp; chosen as shared checkpoint W1.'),
-  t('同预算控制组：相比第 6 组降低 0.3271 pp（至 23.5125%），作为衡量第 9、10、11 组几何特征净增益的严格标尺。','Matched-budget control: drops 0.3271 pp from W1 to 23.5125%, serving as the strict yardstick for net geometric gains.'),
-  t('相比纯 RGB 续训：引入单目相对深度再降 0.0491 pp（测试 23.4634%），但逐图分位拉伸丢失了绝对厚度尺度。','vs. RGB+ control: adds −0.0491 pp (test 23.4634%), though per-image percentile stretching discards absolute height scale.'),
-  t('相比第 9 组与纯 RGB 续训：DA3 米制深度（前景误差 4.09 mm）+ 固定统计量标准化取得最低测试 PMAE 23.4558%，定为第 12 组专家 W2。','vs. G9 & RGB+: DA3 metric depth (4.09 mm height MAE) + fixed training stats achieves lowest regressor test PMAE (23.4558%), selected as W2.'),
-  t('相比第 10 组全局单向量注入：显式拆分“逐 Patch 局部 cm³ 体积 + 总体积旁路”，验证集 PMAE 最低（26.2773%），测试集 23.5331%。','vs. G10 1-token global depth: splits cm³ volume into patch-aligned tokens + linear head bypass; best on validation (26.2773%), 23.5331% on test.')
+  t('第 1 组起点基线：测试平均 PMAE 23.8396%（重量 MAE 30.324 g），确立冻结 7B 视觉塔的共同初始化起点 W1。','Group 1 baseline: 23.8396% test PMAE; establishes shared frozen-vision checkpoint W1.'),
+  t('第 2 组同预算对照：相比第 1 组降低 0.3271 pp（至 23.5125%），作为衡量第 3–5 组几何特征净增益的严格标尺。','Group 2 control: drops 0.3271 pp from W1 to 23.5125%, isolating net geometric gains in Groups 3–5.'),
+  t('第 3 组相对深度：相比第 2 组纯 RGB 续训再降 0.0491 pp（测试 23.4634%），但逐图分位拉伸丢失了绝对厚度尺度。','Group 3 vs. Group 2: adds −0.0491 pp (test 23.4634%), though per-image percentile stretching discards absolute height scale.'),
+  t('第 4 组绝对深度 (W2)：DA3 米制深度（前景误差 4.09 mm）+ 固定统计量标准化取得最低回归测试 PMAE 23.4558%，定为第 6 组专家 W2。','Group 4 (W2): DA3 metric depth (4.09 mm height MAE) + fixed training stats achieves lowest regressor test PMAE (23.4558%).'),
+  t('第 5 组空间体积：显式拆分“逐 Patch 局部 cm³ 体积 + 总体积旁路”，验证集 PMAE 最低（26.2773%），测试集 23.5331%。','Group 5 spatial volume: patch-aligned cm³ volumes + linear head bypass; best validation PMAE (26.2773%), test 23.5331%.')
  ]
  return <Figure {...{en,mode}} onMode={setMode}
-  modes={[t('第 6 组 · 纯 RGB','G6 · RGB'),t('纯 RGB 续训','RGB+ Control'),t('第 9 组 · 相对深度','G9 · Rel Depth'),t('第 10 组 · 绝对深度 W2','G10 · Metric W2'),t('第 11 组 · 空间体积','G11 · Spatial Vol')]}
+  modes={[t('第 1 组 · 纯 RGB','G1 · RGB'),t('第 2 组 · RGB 续训','G2 · RGB+'),t('第 3 组 · 相对深度','G3 · Rel Depth'),t('第 4 组 · 绝对深度 W2','G4 · Metric W2'),t('第 5 组 · 空间体积','G5 · Spatial Vol')]}
   title={titles[mode][0]} subtitle={titles[mode][1]} delta={deltas[mode]}
   height={mode===4?478:466}
   legend={[['blue',t('冻结视觉 / 文本','Frozen vision/text')],['teal',t('几何 / 物理量测量','Metric geometry / cm³')],['orange',t('可训练适配器与回归头','Trainable adapters & head')],['purple',t('提示词序列','Prompt tokens')]]}
-  intro={t('切换上方五个按钮可对比 7B 各组的几何注入位置与归一化方式；点击“并排对比”可同屏对照第 10 组全局绝对深度 (W2) 与第 11 组空间体积双路融合。','Switch tabs to compare where and how geometry enters the 7B backbone, or toggle Compare for Group 10 (W2) vs. Group 11 (Volume).')}>
-  {mode===4?<VolumeRoute11 en={en} photo={photo}/>:<GlobalRoutes en={en} photo={photo} mode={mode}/>}
+  intro={t('切换上方五个按钮可按 1–5 组顺序对比 7B 模型的几何注入位置与归一化方式；点击“并排对比”可同屏对照第 4 组绝对深度 (W2) 与第 5 组空间体积双路融合。','Switch tabs to compare Groups 1–5 geometry injection designs, or toggle Compare for Group 4 (W2) vs. Group 5 (Volume).')}>
+  {mode===4?<VolumeRoute5 en={en} photo={photo}/>:<GlobalRoutes en={en} photo={photo} mode={mode}/>}
  </Figure>
 }

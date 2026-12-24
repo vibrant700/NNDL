@@ -26,9 +26,10 @@ function checkImage({image}) {
 for(const x of [...demo.captions,...demo.dishes]) {
   checkImage(x)
   for(const [task, scores] of Object.entries(demo.scores)) {
-    if ((task==='task1') !== !!x.predictions) continue
+    const isCaption = task==='task1' || task==='task3_rl'
+    if (isCaption !== !!x.predictions) continue
     const models = x.predictions || x[task]
-    for(const id of Object.keys(scores)) assert.ok(models[id], String(x.id)+' '+id)
+    for(const id of Object.keys(scores)) assert.ok(models[id], String(x.id)+' '+task+' '+id)
   }
 }
 assert.equal(demo.dishes[0].pi.status, 'blend')

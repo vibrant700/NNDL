@@ -78,12 +78,22 @@ function Modes({ options, active, setActive, title }) {
 }
 
 const stop = new Set('a the an on of in is with made on to at for and from are some it there its by served has topped'.split(' '))
-function Captions({ en, item }) {
-  const [models, setModels] = useState(['E1', 'E6'])
+function Captions({ en, item, rl }) {
+  const names = rl
+    ? {
+        Base: en ? 'Supervised baseline' : '监督训练基线',
+        'GRPO-1': en ? 'Single reward +GRPO' : '单一奖励 +GRPO',
+        'GRPO-2': en ? 'Composite reward +GRPO' : '综合奖励 +GRPO'
+      }
+    : {
+        R1: 'ResNet-101 + GRU',
+        R2: en ? 'ResNet-101 Grid Attn + GRU' : 'ResNet-101 空间注意力 + GRU',
+        R3: 'ResNet-101 + Transformer',
+        R4: 'ViT-B/16 + Transformer'
+      }
+  const [models, setModels] = useState(rl ? ['Base', 'GRPO-2'] : ['R1', 'R4'])
   const [highlight, setHighlight] = useState(true)
   const [showRef, setShowRef] = useState(true)
-  const names = { E1: 'ViT + Transformer', E2: 'GRPO · CIDEr-D', E3: en ? 'GRPO · Composite' : 'GRPO · 综合奖励',
-    E4: 'Optuna', E5: 'Optuna + GRPO · CIDEr-D', E6: en ? 'Optuna + GRPO · Composite' : 'Optuna + GRPO · 综合奖励' }
   const words = new Set(text(item.reference).toLowerCase().match(/[a-z]+/g))
   function mark(s) {
     return sentence(s).split(/([a-z]+)/i).map((part, i) => {
@@ -122,13 +132,33 @@ function Ingredients({ en, item }) {
   const sample = (view === 1 ? item.target : item.task2?.[model]) || {}
   const items = Array.isArray(sample.items) ? sample.items : []
   const max = Math.max(1, ...items.map(z => Number.isFinite(z?.weight_g) ? z.weight_g : 0))
+  const choices = en ? {
+    1: 'ViT + Transformer · JSON',
+    2: 'ViT + Transformer · Dual heads',
+    3: 'Qwen-3B · Zero-shot',
+    4: 'Qwen-3B · QLoRA JSON',
+    5: 'Qwen-3B · Frozen + Dual heads',
+    6: 'Qwen-3B · QLoRA + Dual heads',
+    7: '4-bit QLoRA + Relative depth',
+    8: 'BF16 LoRA + Relative depth'
+  } : {
+    1: 'ViT + Transformer · 纯 JSON',
+    2: 'ViT + Transformer · 双回归头',
+    3: 'Qwen-3B · 零样本',
+    4: 'Qwen-3B · QLoRA 纯 JSON',
+    5: 'Qwen-3B · 冻结主干 + 双回归头',
+    6: 'Qwen-3B · QLoRA + 双回归头',
+    7: '4-bit QLoRA + 相对深度',
+    8: 'BF16 LoRA + 相对深度'
+  }
+  const backbone = model === '1' || model === '2' ? 'ViT + Transformer' : 'Qwen2.5-VL-3B'
   return <>
     <Modes title={en ? 'Display' : '展示方式'} options={en ? ['Prediction', 'Ground truth', 'JSON'] : ['模型预测', '真实标注', 'JSON']}
       active={view} setActive={setView}/>
     <div className="pg-model">
       {view === 1 ? <span className="pg-line"><Check size={16}/>Nutrition5k · {en ? 'Annotation' : '真实标注'}</span>
-        : <Choose value={model} title={en ? 'Model' : '模型选择'} onChange={setModel} options={{ 7:'QLoRA · 4-bit', 8:'LoRA · BF16' }} />}
-      <span>{view === 1 ? '' : 'Qwen2.5-VL-3B'}</span>
+        : <Choose value={model} title={en ? 'Model' : '模型选择'} onChange={setModel} options={choices} />}
+      <span>{view === 1 ? '' : backbone}</span>
     </div>
     {view === 2 ? <pre className="pg-json" tabIndex={0}>{JSON.stringify(sample, null, 2)}</pre> : <>
       <div className="pg-row pg-muted"><span>{en ? 'Ingredients' : '食材清单'} · {items.length}</span>
@@ -148,7 +178,9 @@ function Ingredients({ en, item }) {
         <div key={f}><span>{labels(en)[i+2]}</span><b>{fmt(sample[f])} g</b></div>)}
       </div>
       <small className="pg-note">{view === 1 ? (en ? 'Recorded weights and nutrition for this plate.' : '该样本记录的食材重量及整盘营养值。')
-        : (en ? 'Item weights and plate totals are predicted independently.' : '单项重量与整盘总量由两个回归头独立预测。')}</small>
+        : (model === '1' || model === '3' || model === '4')
+          ? (en ? 'Autoregressive JSON generation outputs names and numbers together.' : '该组直接由语言头自回归生成 JSON 中的名称与数字。')
+          : (en ? 'Item weights and plate totals are predicted independently by dual regression heads.' : '单项重量与整盘总量由两个回归头独立预测。')}</small>
     </>}
   </>
 }
@@ -163,11 +195,11 @@ function AgentEvidence({ en, item }) {
     commit: en ? 'Final decision' : '提交决策'
   }
   const blend = pi.status === 'blend'
-  const initial = item.task3?.['10']?.total_calories_kcal
-  const final = item.task3?.['Pi-12C']?.total_calories_kcal
+  const initial = item.task3_challenge?.['4']?.total_calories_kcal
+  const final = item.task3_challenge?.['6']?.total_calories_kcal
   const decision = blend ? (en ? 'Blend estimates' : '融合配方估算') : (en ? 'Keep expert' : '保留专家预测')
   return <div className="pg-agent">
-    <div className="pg-model"><b>Pi-12C</b><span>{en ? 'Saved calls' : '实际调用'} · {trace.length}</span></div>
+    <div className="pg-model"><b>{en ? 'Group 6 · Pi-Agent' : '第 6 组 · Pi-Agent'}</b><span>{en ? 'Saved calls' : '实际调用'} · {trace.length}</span></div>
     {trace.map(({ action:a = {}, result:r = {} },i) => {
       const tool = a.tool
       let summary
@@ -181,8 +213,8 @@ function AgentEvidence({ en, item }) {
         <pre className="pg-json" tabIndex={0}>{JSON.stringify({ action:a, result:r }, null, 2)}</pre>
       </details>
     })}
-    <div className="pg-route"><span>W2</span>{fmt(initial)} <ArrowUpRight size={16}/>
-      <span>Pi-12C</span><b>{fmt(final)} kcal</b></div>
+    <div className="pg-route"><span>{en ? 'G4 · W2' : '第 4 组 W2'}</span>{fmt(initial)} <ArrowUpRight size={16}/>
+      <span>{en ? 'G6 · Pi-Agent' : '第 6 组 Pi-Agent'}</span><b>{fmt(final)} kcal</b></div>
     <p className="pg-reason" lang="en">{text(pi.reason)}</p>
     <small className="pg-note">{en ? 'Recorded model rationale · read alongside the tool outputs.' : '以上为模型给出的决策理由，可展开各步核对实际返回值。'}</small>
   </div>
@@ -202,7 +234,7 @@ function Challenge({ en, item }) {
       <button className="pg-button" onClick={() => setRevealed(true)}>{en ? 'Reveal answer' : '揭晓答案'} <ArrowRight size={17}/></button>
     </> : <div aria-live="polite">
       <div className="pg-triple pg-muted"><span>{en ? 'Source' : '来源'}</span><span>{en ? 'Calories' : '热量'}</span><span>{en ? 'Abs. error' : '绝对误差'}</span></div>
-      {[[en ? 'You' : '你的估计',guess], ['W2',item.task3?.['10']?.total_calories_kcal],['Pi-12C',item.task3?.['Pi-12C']?.total_calories_kcal],
+      {[[en ? 'You' : '你的估计',guess], [en ? 'G4 · W2' : '第 4 组 W2',item.task3_challenge?.['4']?.total_calories_kcal],[en ? 'G6 · Pi-Agent' : '第 6 组 Pi-Agent',item.task3_challenge?.['6']?.total_calories_kcal],
         [en ? 'Ground truth' : '真实标注',actual]].map(([name, value],i) =>
         <div className={'pg-triple' + (i===3 ? ' pg-answer' : '')} key={name}>
           <b>{name}</b><span>{fmt(value)} kcal</span>
@@ -215,17 +247,17 @@ function Challenge({ en, item }) {
 
 function Nutrition({ en, item }) {
   const [view, setView] = useState(0)
-  const [model, setModel] = useState('Pi-12C')
-  const selected = item.task3?.[model]
-  const choices = en ? {6:'RGB', 'rgb-extra':'More RGB training', 9:'Relative depth', 10:'Metric depth', 11:'Volume', 'Pi-12C':'Pi-Agent'} :
-    {6:'纯 RGB', 'rgb-extra':'纯 RGB 续训', 9:'相对深度', 10:'绝对深度', 11:'空间体积', 'Pi-12C':'Pi-Agent'}
+  const [model, setModel] = useState('6')
+  const selected = item.task3_challenge?.[model]
+  const choices = en ? {1:'RGB baseline', 2:'RGB continued', 3:'Relative depth', 4:'Metric depth · W2', 5:'Spatial volume', 6:'Pi-Agent + RSI'} :
+    {1:'纯 RGB 基线', 2:'纯 RGB 续训', 3:'相对深度', 4:'绝对深度 · W2', 5:'空间体积融合', 6:'Pi-Agent + RSI'}
   return <>
     <Modes options={en ? ['Compare', 'Pi-Agent', 'Your guess'] : ['结果对比', 'Pi-Agent', '猜热量']}
-      title={en ? 'Nutrition display' : '营养估计视图'} active={view} setActive={setView}/>
+      title={en ? 'Challenge display' : '任务三极限挑战视图'} active={view} setActive={setView}/>
     {view === 0 ? <>
       <div className="pg-model">
         <Choose title={en ? 'Model' : '模型选择'} options={choices} value={model} onChange={setModel}/>
-        <span>{model==='Pi-12C'?(item.pi.status==='blend'?(en?'Blended':'已融合'):(en?'Kept expert':'沿用专家')):'Qwen2.5-VL-7B'}</span>
+        <span>{model==='6'?(item.pi.status==='blend'?(en?'Blended':'已融合'):(en?'Kept expert':'沿用专家')):'Qwen2.5-VL-7B'}</span>
       </div>
       <div className="pg-triple pg-muted"><span>{en ? 'Measure' : '指标'}</span><span>{en ? 'Predicted' : '预测值'}</span><span>{en ? 'Ground truth' : '真实标注'}</span></div>
       {[1,0,2,3,4].map(i => <div key={i} className="pg-triple"><span>{labels(en)[i]}</span>
@@ -237,18 +269,26 @@ function Nutrition({ en, item }) {
 
 export default function Playground({ en, task, setTask, captionIdx, setCaptionIdx, dishIdx, setDishIdx }) {
   const dishes = React.useMemo(() => [...window.DEMO_DATA.dishes].sort((a,b) => Number(b.pi.status==='blend') - Number(a.pi.status==='blend')), [])
-  const samples = task === 0 ? window.DEMO_DATA.captions : dishes
-  const n = task === 0 ? captionIdx : dishIdx
+  const isCaption = task === 0 || task === 2
+  const samples = isCaption ? window.DEMO_DATA.captions : dishes
+  const n = isCaption ? captionIdx : dishIdx
   const index = samples[n] ? n : 0
   const item = samples[index]
   if (!item) return <p>{en ? 'No saved samples' : '暂无可用样本'}</p>
   return <div className="pg-demo">
-    <Gallery en={en} samples={samples} index={index} setIndex={task === 0 ? setCaptionIdx : setDishIdx} isCaption={task===0}/>
+    <Gallery en={en} samples={samples} index={index} setIndex={isCaption ? setCaptionIdx : setDishIdx} isCaption={isCaption}/>
     <div className="pg-output">
-      {task === 0 ? <Captions en={en} item={item}/> : task === 1 ? <Ingredients en={en} item={item}/> : <Nutrition en={en} item={item}/>}
-      {task > 0 && <button className="pg-link" onClick={() => setTask(task===1 ? 2 : 1)}>
-        {task===1 ? (en ? 'Estimate this plate’s nutrition' : '查看这盘菜的营养估计') : (en ? 'See ingredients for this plate' : '查看这盘菜的食材分析')}<ArrowRight size={16}/>
-      </button>}
+      {task === 0 ? <Captions key="t1" en={en} item={item} rl={false}/>
+        : task === 1 ? <Ingredients en={en} item={item}/>
+        : task === 2 ? <Captions key="rl" en={en} item={item} rl={true}/>
+        : <Nutrition en={en} item={item}/>}
+      {isCaption
+        ? <button className="pg-link" onClick={() => setTask(task === 0 ? 2 : 0)}>
+            {task === 0 ? (en ? 'Compare GRPO RL on this dish' : '切换到任务三强化学习 (+GRPO) 对比') : (en ? 'Back to Task 1 architectures' : '切换到任务一四路线对比')}<ArrowRight size={16}/>
+          </button>
+        : <button className="pg-link" onClick={() => setTask(task === 1 ? 3 : 1)}>
+            {task === 1 ? (en ? 'Open Task 3 Challenge for this plate' : '查看任务三极限挑战的整盘估计') : (en ? 'Open Task 2 ingredients for this plate' : '查看任务二的食材清单预测')}<ArrowRight size={16}/>
+          </button>}
     </div>
   </div>
 }

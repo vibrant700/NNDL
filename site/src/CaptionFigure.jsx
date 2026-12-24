@@ -1,5 +1,5 @@
 import React,{useState} from 'react'
-import {Figure,Panel,Box,Trapezoid,Cube3D,OpNode,Pill,Line,Txt,Photo,Tokens} from './FigureKit.jsx'
+import {Figure,Panel,Box,Trapezoid,Cube3D,Pill,Line,Txt,Photo,Tokens} from './FigureKit.jsx'
 
 function Route1({en,photo}){
  const t=(a,b)=>en?b:a
@@ -11,7 +11,7 @@ function Route1({en,photo}){
   <Photo x={26} y={96} w={118} h={94} src={photo} label={t('食物图像','Food image')}/>
   <Line d="M144 143 H172" tone="blue"/>
   <Trapezoid x={172} y={88} w={112} h={110} inset={20} tone="blue" title="ResNet-101" sub={t('卷积主干·冻结','Frozen CNN')}
-   info={t('使用 ImageNet 预训练 ResNet-101 提取高层语义特征，最后经过全局平均池化压成单个 2048 维向量。','Pretrained ResNet-101 extracts semantic features, compressed into a single 2048-D vector via global average pooling.')}/>
+   info={t('使用 ImageNet 预训练 ResNet-101 提取高层语义特征，最后经过全局平均池化压成单个 2048 维向量。','Pretrained ResNet-101 extracts semantic features compressed into a single 2048-D vector via global average pooling.')}/>
   <Line d="M284 143 H312" tone="blue"/>
   <Box x={312} y={102} w={102} h={82} tone="orange" title={t('全局池化+投影','GAP + Linear')} sub="2048 → h₀"
    info={t('可训练线性层将 2048 维全局特征映射为 GRU 初始隐状态 h₀；整幅图的空间位置信息在此步被压缩消除。','A trainable linear layer maps the 2048-D pooled vector into initial hidden state h₀, discarding 2D spatial layout.')}/>
@@ -31,7 +31,7 @@ function Route1({en,photo}){
     <Line d={`M${x+44} 226 V172`} tone="purple"/>
    </React.Fragment>
   })}
-  <Box x={8} y={362} w={1184} h={42} tone="gray" size={14} title={t('训练目标：逐词交叉熵损失  L_CE = −Σ log P(y_t | y_<t, I)   ·   推理：贪心 / Beam Search','Objective: token-level cross-entropy  L_CE = −Σ log P(y_t | y_<t, I)')}/>
+  <Box x={8} y={362} w={1184} h={42} tone="gray" size={14} title={t('路线一结果（Food500Cap 测试集 4,938 张）：CIDEr-D 40.32 · BLEU-4 5.84 · SPICE 13.51','Route 1 (4,938 test images): CIDEr-D 40.32 · BLEU-4 5.84 · SPICE 13.51')}/>
  </>
 }
 
@@ -61,7 +61,7 @@ function Route2({en,photo}){
    return <React.Fragment key={w}>
     <Line d={`M${x+48} 122 V146`} tone="orange"/>
     <Box x={x+6} y={146} w={84} h={36} tone="teal" size={13} title={`Attn α_${i+1}`}
-     info={t('Bahdanau / 加性空间注意力：根据上一步隐状态对 49 个网格打分加权求和，得到当前词关注的局部视觉上下文 c_'+(i+1)+'。','Spatial attention scores 49 grid cells using previous hidden state to form focused context vector c_'+(i+1)+'.')}/>
+     info={t('加性空间注意力：根据上一步隐状态对 49 个网格打分加权求和，得到当前词关注的局部视觉上下文 c_'+(i+1)+'。','Spatial attention scores 49 grid cells using previous hidden state to form focused context vector c_'+(i+1)+'.')}/>
     <Line d={`M${x+48} 182 V204`} tone="teal"/>
     <Box x={x} y={204} w={96} h={52} tone="orange" size={14.5} title={'GRU t='+(i+1)} sub={outs[i]}
      info={t('拼接当前词嵌入与局部视觉上下文 c_'+(i+1)+' 更新 GRU，预测下一个词 "'+outs[i]+'"。','Concatenates word embedding and attended visual context c_'+(i+1)+' to predict "'+outs[i]+'".')}/>
@@ -72,13 +72,13 @@ function Route2({en,photo}){
     <Line d={`M${x+48} 146 V78`} tone="gray" dashed/>
    </React.Fragment>
   })}
-  <Box x={8} y={362} w={1184} h={42} tone="gray" size={14} title={t('相比路线一：保留 49 个空间区域并逐步动态对齐，但循环结构仍无法并行训练且长程依赖受限','vs. Route 1: preserves 49 spatial regions with step-wise attention, yet recurrent GRU still limits parallelism & long-range context')}/>
+  <Box x={8} y={362} w={1184} h={42} tone="gray" size={14} title={t('路线二结果：CIDEr-D 37.31 · METEOR 12.06 · SPICE 13.07（保留 49 区域注意力，但循环解码难以并行且易过拟合）','Route 2: CIDEr-D 37.31 · METEOR 12.06 · SPICE 13.07 (adds 49-cell spatial attention, yet recurrent GRU remains hard to train)')}/>
  </>
 }
 
 function Route3({en,photo}){
  const t=(a,b)=>en?b:a
- const [focus,setFocus]=useState(2) // default index 2 => 3rd token slot (y3 -> D3), matching Reference Image 3!
+ const [focus,setFocus]=useState(2)
  const yIn=['<bos>','a','bowl','of','noodles','.']
  const yOut=['a','bowl','of','noodles','.','<eos>']
  const xs=[586,688,790,892,994,1096]
@@ -110,7 +110,6 @@ function Route3({en,photo}){
    info={t('编码后的视觉记忆张量 K, V ∈ ℝ^{49×d}，并行广播给解码器的每一个词位做交叉注意力。','Encoded visual memory K, V ∈ ℝ^{49×d}, broadcast to every decoder token step via cross-attention.')}/>
   <Txt x={516} y={204} size={12} bold tone="gray">{t('编码后网格','Memory K,V')}</Txt>
 
-  {/* Top orange visual cross-attention bus (matching Reference Image 3) */}
   <Line d="M518 130 V82 H1164" tone="orange" arrow={false} width={2}/>
   <Txt x={856} y={65} size={13} bold tone="orange">{t('视觉记忆 K、V → 每个词位的交叉注意力','Visual memory K, V → cross-attention at every token position')}</Txt>
 
@@ -124,16 +123,15 @@ function Route3({en,photo}){
     <Line d={`M${cx} 152 V128`} tone="gray"/>
     <Box x={x} y={152} w={56} h={50} tone={isTarget?'navy':'teal'} active={isTarget} title="D" sub={'t='+(i+1)}
      onSelect={()=>setFocus(i)}
-     info={t(`第 ${i+1} 个词位解码块：仅允许关注历史输入 y₁…y_${i+1}（蓝线因果掩码，屏蔽未来词），同时通过橙线交叉注意力读取全部 49 个视觉网格记忆，输出 "${yOut[i]}"。`,`Token slot ${i+1}: attends only to prefix tokens y₁…y_${i+1} (blue causal mask) plus all 49 visual memory cells (orange cross-attention) to predict "${yOut[i]}".`)}/>
+     info={t(`第 ${i+1} 个词位解码块：仅允许关注历史输入 y₁…y_${i+1}（蓝线因果掩码），同时通过橙线交叉注意力读取 49 个视觉网格记忆，输出 "${yOut[i]}"。`,`Token slot ${i+1}: attends to prefix y₁…y_${i+1} (blue causal mask) plus 49 visual cells (orange cross-attention) to predict "${yOut[i]}".`)}/>
     <Line d={`M${cx} 244 V202`} tone={inPast?'blue':'gray'} width={inPast?2:1.4}/>
     <Box x={x+7} y={244} w={42} h={52} tone={inPast?'purple':'gray'} active={isTarget} title={'y'+(i+1)} sub=""
      onSelect={()=>setFocus(i)}
-     info={t(`点击切换因果注意力观察点：输入 token y_${i+1} = "${yIn[i]}"（含正弦位置编码）。`,`Click to inspect causal mask at step ${i+1}: input token y_${i+1} = "${yIn[i]}" + positional encoding.`)}/>
+     info={t(`点击切换因果注意力观察点：输入 token y_${i+1} = "${yIn[i]}"（含正弦位置编码）。`,`Click to inspect causal mask at step ${i+1}: input token y_${i+1} = "${yIn[i]}".`)}/>
     <Txt x={cx} y={313} size={13.5} bold={inPast} tone={inPast?'blue':'gray'}>{yIn[i]}</Txt>
    </React.Fragment>
   })}
 
-  {/* Interactive blue causal self-attention fan-in lines (matching Reference Image 3!) */}
   {xs.slice(0,focus+1).map((x,i)=>{
    const sx=x+49
    const busY=342
@@ -149,42 +147,42 @@ function Route3({en,photo}){
 function Route4({en,photo}){
  const t=(a,b)=>en?b:a
  return <>
-  <Panel x={8} y={8} w={336} h={356} tone="blue" title={t('①  冻结 ViT-B/16 Patch 编码','①  Frozen ViT-B/16 patches')} badge="196 × 768"/>
-  <Panel x={360} y={8} w={348} h={356} tone="orange" title={t('②  Optuna 搜索最优监督基座 (E4)','②  Optuna-tuned decoder (E4)')} badge="20 Trials · TPE"/>
-  <Panel x={724} y={8} w={468} h={356} tone="teal" title={t('③  GRPO 组内相对策略优化 (E5 / E6)','③  GRPO policy optimization (E5 / E6)')} badge="G = 4 Rollouts"/>
+  <Panel x={8} y={8} w={392} h={346} tone="blue" title={t('①  冻结 ViT-B/16 全局 Patch 编码','①  Frozen ViT-B/16 patch encoding')} badge="196 × 768"/>
+  <Panel x={416} y={8} w={418} h={346} tone="orange" title={t('②  视觉线性投影 + Transformer 解码器','②  Visual projection + Transformer decoder')} badge={t('可训练解码端','Trainable')}/>
+  <Panel x={850} y={8} w={342} h={346} tone="teal" title={t('③  交叉熵监督训练与 Beam-5 生成','③  Cross-entropy & Beam-5 decoding')} badge="CIDEr-D 44.03"/>
 
-  <Photo x={24} y={62} w={116} h={90} src={photo} label="224 × 224 RGB"/>
-  <Line d="M140 107 H166" tone="blue"/>
-  <Box x={166} y={58} w={158} h={98} tone="blue" title="ViT-B / 16" sub={t('12 层视觉编码器 · 冻结','12-layer ViT · Frozen')}
-   info={t('图像切分为 14×14 = 196 个 16×16 Patch，提取全精度 196×768 视觉特征并离线缓存，保证所有超参搜索与强化学习共享严格一致的视觉表征。','Splits image into 14×14 = 196 patches of 16×16, caching 196×768 frozen features for controlled Optuna & GRPO comparisons.')}/>
-  <Line d="M245 156 V196" tone="blue"/>
-  <Tokens x={46} y={196} w={258} h={30} n={7} labels={['p₁','p₂','p₃','…','p₁₉₄','p₁₉₅','p₁₉₆']} tone="blue"/>
-  <Line d="M175 226 V262" tone="orange"/>
-  <Box x={46} y={262} w={258} h={74} tone="orange" title={t('可训练线性投影层','Trainable visual projection')} sub={t('768 → d_model · E4 训练 / GRPO 冻结','Trained in E4 · Frozen during GRPO')}
-   info={t('监督阶段（E1/E4）与解码器联合训练；进入 GRPO 阶段（E2/E3/E5/E6）后冻结视觉投影，仅优化文本解码器策略 π_θ。','Trained jointly with the decoder in supervised E1/E4, then frozen during GRPO so policy updates focus purely on language generation.')}/>
+  <Photo x={24} y={64} w={118} h={92} src={photo} label="224 × 224 RGB"/>
+  <Line d="M142 110 H168" tone="blue"/>
+  <Box x={168} y={58} w={214} h={104} tone="blue" title="ViT-B / 16 (预训练冻结)" sub={t('14×14 = 196 个 16×16 Patch','12-layer Transformer · Frozen')}
+   info={t('相比 CNN 7×7 局部感受野，ViT-B/16 自第一层起即通过全局自注意力建模菜肴整体摆盘与多食材关系，输出 196×768 视觉 token 序列。','Unlike ResNet’s 7×7 local receptive fields, ViT-B/16 models global dish composition across 196 patch tokens from layer 1.')}/>
+  <Line d="M275 162 V204" tone="blue"/>
+  <Tokens x={40} y={204} w={336} h={32} n={7} labels={['p₁','p₂','p₃','…','p₁₉₄','p₁₉₅','p₁₉₆']} tone="blue"/>
+  <Txt x={208} y={258} size={13} tone="blue">{t('细粒度 Patch 序列（空间分辨率提升 4 倍：49 → 196）','4× finer spatial grid than CNN (49 → 196 tokens)')}</Txt>
+  <Box x={40} y={282} w={336} h={52} tone="gray" size={13} title={t('离线提取 196×768 特征 · 训练耗时缩至 449 s','Cached 196×768 patch features · 449 s training')}/>
 
-  <Line d="M304 299 H382 V112" tone="orange"/>
-  <Box x={382} y={56} w={304} h={112} tone="orange" title={t('Optuna 最优 Transformer 解码器','Optuna best Transformer decoder')} sub={t('3 层 · 8 头 · FFN 1024 · Dropout 0.3','3 layers · 8 heads · FFN 1024 · drop 0.3')}
-   info={t('TPE 搜索 20 组（10 组完成 + 10 组中位数剪枝），Trial 15 第 9 轮最优：lr=3.743e-4, weight_decay=1e-3, label_smoothing=0.05，测试 CIDEr-D 从 E1 的 44.03 升至 49.49。','Selected from 20 TPE trials (Trial 15, epoch 9): lr=3.743e-4, wd=1e-3, label smoothing=0.05. Lifts test CIDEr-D from 44.03 (E1) to 49.49 (E4).')}/>
-  <Line d="M534 168 V204" tone="blue" dashed/>
-  <Box x={382} y={204} w={304} h={64} tone="blue" dashed title={t('冻结参考策略  π_ref (E4 权重)','Frozen reference policy  π_ref (E4)')} sub={t('提供逐 token KL 散度锚点 (β = 0.02)','KL divergence anchor (β = 0.02)')}
-   info={t('保留一份冻结的 E4 解码器计算 KL(π_θ || π_ref)，防止策略为刷单一指标而退化出语法崩坏或死循环重复词。','Frozen copy of E4 penalizes KL(π_θ || π_ref) with β=0.02 to prevent reward hacking and grammatical collapse.')}/>
-  <Box x={382} y={284} w={304} h={60} tone="gray" size={14} title={t('阶段一：交叉熵监督  E1 (44.03) → E4 (49.49)','Stage 1: Supervised CE  E1 (44.03) → E4 (49.49)')} sub={t('按完整验证集生成 CIDEr-D 选模','Selected by validation generation CIDEr-D')}/>
+  <Line d="M376 220 H438 V102" tone="orange"/>
+  <Box x={438} y={56} w={374} h={74} tone="orange" title={t('线性投影 + LayerNorm (768 → d_model)','Linear Projection + LayerNorm (768 → d)')} sub={t('将 196 个视觉 Patch 对齐至解码器语义空间','Aligns 196 visual patch tokens to decoder space')}
+   info={t('将 768 维 ViT Patch 向量映射为解码器记忆张量 K, V ∈ ℝ^{196×d}。','Projects 768-D ViT patch representations into cross-attention memory K, V.')}/>
+  <Line d="M625 130 V162" tone="orange"/>
+  <Box x={438} y={162} w={374} h={168} tone="orange" title="" info={t('多层 Transformer 解码器：因果多头自注意力整合已生成词序，多头交叉注意力直接对齐 196 个 ViT 图像 Patch。','Multi-layer Transformer decoder combining masked self-attention with 196-patch visual cross-attention.')}>
+   <Txt x={625} y={184} bold size={15} tone="orange">{t('Transformer 解码器堆叠','Transformer Decoder Stack')}</Txt>
+   <rect x={460} y={202} width={330} height={32} rx={6} fill="var(--paper)" stroke="var(--fig-blue-line)"/>
+   <Txt x={625} y={218} size={13} bold tone="blue">{t('因果掩码多头自注意力 (Masked Self-Attn)','Masked Multi-Head Self-Attention')}</Txt>
+   <rect x={460} y={244} width={330} height={32} rx={6} fill="var(--paper)" stroke="var(--fig-orange-line)"/>
+   <Txt x={625} y={260} size={13} bold tone="orange">{t('视觉-文本交叉注意力 (196 ViT Patch K, V)','Cross-Attention over 196 ViT Patch K, V')}</Txt>
+   <rect x={460} y={286} width={330} height={30} rx={6} fill="var(--paper)" stroke="var(--fig-gray-line)"/>
+   <Txt x={625} y={301} size={12.5} bold tone="gray">{t('前馈网络 (FFN) + 残差层归一化','Feed-Forward Network + Add & Norm')}</Txt>
+  </Box>
 
-  <Line d="M686 112 H748" tone="teal"/>
-  <Box x={748} y={56} w={196} h={92} tone="teal" title={t('同图在线采样 G = 4 句','Sample G = 4 captions')} sub="c₁, c₂, c₃, c₄ ~ π_θ(·|I)"
-   info={t('无需单独训练 Critic 价值网络：每张训练图按温度 1.0 独立采样 4 条候选描述，最长 30 token。','Critic-free rollout: samples 4 candidate captions per training image at temperature 1.0 (max 30 tokens).')}/>
-  <Line d="M944 102 H972" tone="teal"/>
-  <Box x={972} y={50} w={200} h={104} tone="purple" title={t('奖励函数打分 R_i','Reward scoring R_i')} sub={t('E5: 纯 CIDEr-D (68.93)','E5: CIDEr-D · E6: Composite')}
-   info={t('E5 使用单句 CIDEr-D（测试 CIDEr-D 最高 68.93）；E6 使用综合奖励 CIDEr-D + 0.5·菜名命中 + 0.5·细节词F1 − 0.5·三词重复率（SPICE 最高 17.97，重复率从 21.02% 降至 15.43%）。','E5 optimizes CIDEr-D (best CIDEr-D 68.93). E6 adds +0.5·category +0.5·detail_F1 −0.5·trigram_repeat (best SPICE 17.97, repetition cut to 15.43%).')}/>
-  <Line d="M1072 154 V192" tone="purple"/>
-  <Box x={748} y={192} w={424} h={66} tone="teal" title={t('组内标准化相对优势  Â_i = (R_i − mean(R)) / (std(R) + 10⁻⁴)','Group-normalized advantage  Â_i = (R_i − μ_R) / (σ_R + 10⁻⁴)')} sub={t('同一张图的 4 条候选互相对比，高分句正激励、低分句负抑制','Intra-image baseline eliminates value-head variance')}/>
-  <Line d="M960 258 V286" tone="orange"/>
-  <Box x={748} y={286} w={424} h={60} tone="orange" title={t('GRPO 裁剪目标 + KL 约束反向更新 π_θ (clip=0.2, lr=1e-5)','Clipped GRPO objective − β·D_KL(π_θ || π_ref) → update π_θ')} sub={t('测试推理固定 Beam-5：CIDEr-D 相比 E4 提升 +19.45 分','Beam-5 test decoding: +19.45 CIDEr-D gain over E4')}/>
-  <Line d="M686 236 H748" tone="blue" dashed/>
-  <Line d="M748 316 H702 V140 H686" tone="orange" dashed/>
+  <Line d="M812 246 H872 V102" tone="teal"/>
+  <Box x={872} y={56} w={298} h={84} tone="teal" title={t('词表输出层 + 交叉熵损失','LM Head & Cross-Entropy')} sub="L_CE = −Σ log P(y_t | y_<t, I)"
+   info={t('使用标签平滑交叉熵训练，按验证损失选中第 4 轮权重。','Trained with cross-entropy loss; best validation checkpoint selected at epoch 4.')}/>
+  <Line d="M1021 140 V172" tone="teal"/>
+  <Box x={872} y={172} w={298} h={70} tone="purple" title={t('测试推理：Beam-5 束搜索','Test decoding: Beam-5')} sub={t('长度惩罚 = 1.0 · 最长 30 token','Length penalty 1.0 · Max 30 tokens')}/>
+  <Line d="M1021 242 V268" tone="teal"/>
+  <Box x={872} y={268} w={298} h={66} tone="navy" title={t('任务一最优架构 (路线四)','Best Task 1 Architecture (R4)')} sub="CIDEr-D 44.03 · SPICE 14.74 · B4 6.10"/>
 
-  <Box x={8} y={376} w={1184} h={42} tone="gray" size={13.5} title={t('对比结论：CNN→ViT 提升视觉表征；Optuna (E1→E4) 降重复并提基线 (+5.46)；GRPO 直接对齐序列指标 (E5 CIDEr-D 68.93)，综合奖励 E6 兼顾细节与低重复 (15.43%)','Takeaway: ViT + Optuna lifts CE baseline (+5.46 CIDEr-D); GRPO bridges exposure bias (+19.45 CIDEr-D), and composite reward E6 cuts repetition to 15.43%')}/>
+  <Box x={8} y={368} w={1184} h={42} tone="gray" size={14} title={t('任务一结论：视觉编码器从 ResNet-101 升级为 ViT-B/16 带来全指标跃升（CIDEr-D 35.44 → 44.03），确立后续强化学习的统一视觉主干','Task 1 conclusion: upgrading ResNet-101 to ViT-B/16 lifts CIDEr-D from 35.44 to 44.03 and BLEU-4 to 6.10')}/>
  </>
 }
 
@@ -193,23 +191,23 @@ export default function CaptionFigure({en,initialMode=2}){
  const t=(a,b)=>en?b:a
  const photo=window.DEMO_DATA.captions[0].image
  const titles=[
-  [t('路线一 · CNN 全局特征 + GRU 循环解码','Route 1 · Global CNN + GRU'),t('ResNet-101 全局池化单向量初始化 GRU，结构最简但丢失空间网格','Global average pooled vector initializes a recurrent GRU decoder')],
-  [t('路线二 · 7×7 空间网格 + 自注意力 + 动态注意力 GRU','Route 2 · 7×7 Grid + Self-Attention + Spatial Attention GRU'),t('保留 49 个局部视觉区域，每步解码动态重聚焦对应食材位置','49 spatial grid cells contextualized by self-attention and attended per step')],
-  [t('路线三 · CNN 7×7 网格 + Transformer 并行因果解码','Route 3 · CNN 7×7 Grid + Causal Transformer Decoder'),t('编码后 3D 网格记忆广播至每个词位，因果掩码实现并行训练与长程交互','Encoded 49-cell visual memory broadcast via cross-attention to unrolled causal token slots')],
-  [t('路线四 · ViT-B/16 + Optuna 超参优化 + GRPO 强化学习 (E1–E6)','Route 4 · ViT-B/16 + Optuna Tuning + GRPO RL (E1–E6)'),t('两阶段演进：TPE 搜索最优监督基座 (E4)，再用组内相对优势直接优化生成指标 (E5/E6)','Two-stage pipeline: Optuna TPE supervised tuning (E4) followed by critic-free GRPO (E5/E6)')]
+  [t('任务一 · 路线一：ResNet-101 全局特征 + GRU','Task 1 · Route 1: ResNet-101 + GRU'),t('ResNet-101 全局池化单向量初始化 GRU，结构紧凑但丢失空间网格','Global average pooled CNN vector initializes a recurrent GRU decoder')],
+  [t('任务一 · 路线二：7×7 空间网格 + 自注意力 + GRU','Task 1 · Route 2: 7×7 Grid + Self-Attention + GRU'),t('保留 49 个局部视觉区域，解码每步动态加权聚焦对应食材位置','49 spatial grid cells contextualized by self-attention and attended per step')],
+  [t('任务一 · 路线三：ResNet-101 7×7 网格 + Transformer 解码器','Task 1 · Route 3: ResNet-101 7×7 Grid + Transformer'),t('编码后 3D 网格记忆广播至每个词位，因果掩码实现并行训练与长程交互','Encoded 49-cell visual memory broadcast via cross-attention to unrolled causal token slots')],
+  [t('任务一 · 路线四：ViT-B/16 + Transformer（任务一最优）','Task 1 · Route 4: ViT-B/16 + Transformer (Best)'),t('用 196 个全局自注意力 Patch 替代 CNN 49 网格，全项指标领先三条 CNN 路线','Replaces 49 CNN cells with 196 ViT-B/16 global patch tokens, winning all caption metrics')]
  ]
  const deltas=[
-  t('基线起点：整图压为单一向量 h₀，无局部区域重聚焦能力，长句描述易退化为高频模板词。','Baseline: whole image collapsed into a single h₀ vector without spatial region re-attending.'),
-  t('相比路线一：去除全局池化保留 7×7=49 个网格区域，引入自注意力与逐步空间注意力 α_t。','vs. Route 1: keeps 7×7=49 grid regions with self-attention and step-wise spatial attention α_t.'),
-  t('相比路线二：用全注意力 Transformer 解码器替代串行 GRU，视觉记忆 K/V 直通每个词位（点击图中 y₁–y₆ 可交互切换因果连线）。','vs. Route 2: replaces recurrent GRU with causal self-attention + cross-attention (click tokens y₁–y₆ to switch causal paths).'),
-  t('相比交叉熵基线 E1 (44.03)：ViT 196 Patch + Optuna (E4: 49.49) + GRPO 序列级优化，E5 达 68.93 CIDEr-D，E6 综合奖励将重复率压至 15.43%。','vs. CE baseline E1 (44.03): Optuna E4 reaches 49.49, GRPO E5 hits 68.93 CIDEr-D, and composite-reward E6 cuts repetition to 15.43%.')
+  t('路线一基准（CIDEr-D 40.32）：整图压缩为单向量 h₀，无局部区域重聚焦能力，长句后半段易退化为高频模板。','Route 1 baseline (CIDEr-D 40.32): whole image collapsed into one vector h₀ without spatial re-attending.'),
+  t('相比路线一（CIDEr-D 37.31）：去除全局池化保留 7×7=49 个网格并加入区域自注意力，但循环解码训练慢且易过拟合。','vs. Route 1 (CIDEr-D 37.31): retains 49 spatial cells with self-attention, yet recurrent decoding trains slowly.'),
+  t('相比路线二（CIDEr-D 35.44）：用全注意力 Transformer 替代串行 GRU，速度提升 2.5 倍（点击图中 y₁–y₆ 可交互切换因果连线）。','vs. Route 2 (CIDEr-D 35.44): replaces GRU with parallel causal Transformer (click y₁–y₆ to switch causal mask paths).'),
+  t('相比路线三（CIDEr-D 35.44 → 44.03，+8.59）：保持 Transformer 解码不变，将 ResNet 49 网格升级为 ViT-B/16 196 Patch，SPICE 升至 14.74。','vs. Route 3 (CIDEr-D 35.44 → 44.03): replacing 49 CNN grid cells with 196 ViT-B/16 patches lifts every metric cleanly.')
  ]
  return <Figure {...{en,mode}} onMode={setMode}
-  modes={[t('路线一 · CNN+GRU','R1 · CNN+GRU'),t('路线二 · 网格注意力','R2 · Grid+Attn'),t('路线三 · Transformer','R3 · Transformer'),t('路线四 · ViT+GRPO','R4 · ViT+GRPO')]}
+  modes={[t('路线一 · CNN+GRU','R1 · CNN+GRU'),t('路线二 · 网格注意力','R2 · Grid+Attn'),t('路线三 · CNN+Trans','R3 · CNN+Trans'),t('路线四 · ViT+Trans','R4 · ViT+Trans')]}
   title={titles[mode][0]} subtitle={titles[mode][1]} delta={deltas[mode]}
-  height={mode===2?394:mode===3?426:412}
-  legend={[['blue',t('冻结视觉权重','Frozen vision')],['orange',t('可训练参数','Trainable params')],['teal',t('注意力 / 采样计算','Attention / rollout')],['purple',t('词嵌入 / 奖励信号','Embeddings / reward')]]}
-  intro={mode===2?t('点击右侧任意词位（y₁–y₆ 或蓝色 D 模块）可动态切换因果自注意力汇入路径；橙线表示 49 个视觉网格记忆向所有词位广播 K、V。','Click any token slot (y₁–y₆ or D) to dynamically switch the blue causal self-attention paths; orange bus broadcasts visual K, V.'):t('点选任意模块可查看具体维度、超参数与训练策略；点击右上角“并排对比”可同屏对照两条架构路线。','Click any block to inspect tensor shapes and hyperparameters, or toggle Compare for side-by-side inspection.')}>
+  height={mode===2?394:418}
+  legend={[['blue',t('冻结视觉权重','Frozen vision')],['orange',t('可训练参数','Trainable params')],['teal',t('注意力 / 解码评估','Attention / eval')],['purple',t('词嵌入 / 束搜索','Embeddings / beam')]]}
+  intro={mode===2?t('点击右侧任意词位（y₁–y₆ 或蓝色 D 模块）可动态切换因果自注意力汇入路径；橙线表示 49 个视觉网格记忆向所有词位广播 K、V。','Click any token slot (y₁–y₆ or D) to dynamically switch the blue causal self-attention paths; orange bus broadcasts visual K, V.'):t('点选任意模块可查看网络维度与训练细节；点击右上角“并排对比”可同屏对照路线三（CNN+Transformer）与路线四（ViT+Transformer）。','Click any block to inspect tensor shapes and details, or toggle Compare for Route 3 vs. Route 4.')}>
   {mode===0?<Route1 en={en} photo={photo}/>:mode===1?<Route2 en={en} photo={photo}/>:mode===2?<Route3 en={en} photo={photo}/>:<Route4 en={en} photo={photo}/>}
  </Figure>
 }

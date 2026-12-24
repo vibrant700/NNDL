@@ -4,41 +4,60 @@ import './results.css'
 
 const tasks = [
   {
-    id: 'task1', name: ['图像描述', 'Captioning'], dataset: 'Food500Cap', n: '4,938', metric: 'CIDEr-D',
+    id: 'task1', name: ['任务一', 'Task 1'], dataset: 'Food500Cap', n: '4,938', metric: 'CIDEr-D',
     models: [
-      ['E1', '监督训练基线', 'Supervised baseline'],
-      ['E2', 'GRPO · 单一奖励', 'GRPO · CIDEr-D'],
-      ['E3', 'GRPO · 综合奖励', 'GRPO · Composite'],
-      ['E4', 'Optuna 监督训练', 'Optuna · Supervised'],
-      ['E5', 'Optuna + GRPO · 单一奖励', 'Optuna + GRPO · CIDEr-D'],
-      ['E6', 'Optuna + GRPO · 综合奖励', 'Optuna + GRPO · Composite']
+      ['R1', 'ResNet-101 + GRU', 'ResNet-101 + GRU'],
+      ['R2', '7×7 空间注意力 + GRU', '7×7 Spatial Attn + GRU'],
+      ['R3', 'ResNet-101 + Transformer', 'ResNet-101 + Transformer'],
+      ['R4', 'ViT-B/16 + Transformer', 'ViT-B/16 + Transformer']
     ],
     note: [
-      'E2、E3 各训练 3 轮 GRPO，E5、E6 各训练 10 轮。跨阶段的差异同时受到超参数和训练轮数影响。',
-      'E2 and E3 ran for 3 GRPO epochs each. E5 and E6 ran for 10 each. Both tuning and training time affect the comparison.'
+      '四条架构路线采用统一的 Food500Cap 划分与交叉熵监督训练协议，统一在 4,938 张测试图上使用 Beam-5 评估。',
+      'All four architectures share the same Food500Cap split and supervised cross-entropy protocol, evaluated on 4,938 test images with Beam-5.'
     ]
   },
   {
-    id: 'task2', name: ['食材分析', 'Ingredients'], dataset: 'Nutrition5k', n: '506', metric: 'f1',
-    models: [['7', '4-bit QLoRA', '4-bit QLoRA'], ['8', 'BF16 LoRA', 'BF16 LoRA']],
+    id: 'task2', name: ['任务二', 'Task 2'], dataset: 'Nutrition5k', n: '506', metric: 'f1',
+    models: [
+      ['1', 'ViT + Transformer · 纯 JSON', 'ViT + Transformer · JSON'],
+      ['2', 'ViT + Transformer · 双回归头', 'ViT + Transformer · Dual heads'],
+      ['3', 'Qwen-3B · 零样本', 'Qwen-3B · Zero-shot'],
+      ['4', 'Qwen-3B · QLoRA 纯 JSON', 'Qwen-3B · QLoRA JSON'],
+      ['5', 'Qwen-3B · 冻结主干 + 双回归头', 'Qwen-3B · Frozen + Dual heads'],
+      ['6', 'Qwen-3B · QLoRA + 双回归头', 'Qwen-3B · QLoRA + Dual heads'],
+      ['7', '4-bit QLoRA + 相对深度', '4-bit QLoRA + Relative depth'],
+      ['8', 'BF16 LoRA + 相对深度', 'BF16 LoRA + Relative depth']
+    ],
     note: [
-      '两组使用相同的 3B 基座、相对深度和双回归头。逐项估重在预测与标注食材的并集上计算，漏报和误报都计入误差。',
-      'Both runs use the same 3B backbone, relative depth and dual regression heads. Weight errors include missed ingredients and false positives.'
+      '第 1–6 组覆盖 ViT 基线与 Qwen2.5-VL-3B 从零样本、纯 JSON 到双回归头的演进；第 7、8 组加入相对深度并对比 4-bit QLoRA 与 BF16 LoRA。逐项估重在预测与标注食材的并集上计算。',
+      'Groups 1–6 trace the progression from ViT and zero-shot Qwen to QLoRA dual heads; Groups 7–8 add relative depth and compare 4-bit QLoRA vs. BF16 LoRA. Item MAE is evaluated over the union of predicted and target ingredients.'
     ]
   },
   {
-    id: 'task3', name: ['营养估计', 'Nutrition'], dataset: 'Nutrition5k', n: '506', metric: 'pmae',
+    id: 'task3_rl', name: ['任务三强化学习', 'Task 3 · RL'], dataset: 'Food500Cap', n: '4,938', metric: 'CIDEr-D',
     models: [
-      ['6', '纯 RGB 基线', 'RGB baseline'],
-      ['rgb-extra', '纯 RGB 续训', 'RGB · Continued training'],
-      ['9', '相对深度', 'Relative depth'],
-      ['10', '绝对深度 · W2', 'Metric depth · W2'],
-      ['11', '空间体积融合', 'Volume fusion'],
-      ['Pi-12C', 'Pi-Agent + RSI', 'Pi-Agent + RSI']
+      ['Base', '监督训练基线', 'Supervised baseline'],
+      ['GRPO-1', '单一奖励 +GRPO', 'Single reward +GRPO'],
+      ['GRPO-2', '综合奖励 +GRPO', 'Composite reward +GRPO']
     ],
     note: [
-      '选取 W2 时参考了测试集结果，组间比较仅供探索。三轮 RSI 候选均已回滚，Pi-12C 沿用初始策略，未获得额外的 RSI 收益。',
-      'Test scores informed the choice of W2, so comparisons are exploratory. All three RSI candidates were rolled back. Pi-12C used the initial policy with no gain from RSI.'
+      '三组基于相同的冻结 ViT-B/16 视觉特征与监督训练解码器初值，对比不引入强化学习与引入单一 CIDEr-D 奖励、综合奖励（菜名命中 + 细节词 F1 − 重复惩罚）的 GRPO 序列级优化效果。',
+      'All three share the same frozen ViT-B/16 visual features and supervised decoder initialization, comparing the supervised baseline against single CIDEr-D reward and composite reward GRPO.'
+    ]
+  },
+  {
+    id: 'task3_challenge', name: ['任务三极限挑战', 'Task 3 · Challenge'], dataset: 'Nutrition5k', n: '506', metric: 'pmae',
+    models: [
+      ['1', '纯 RGB 基线', 'RGB baseline'],
+      ['2', '纯 RGB 续训', 'RGB · Continued training'],
+      ['3', '相对深度', 'Relative depth'],
+      ['4', '绝对深度 · W2', 'Metric depth · W2'],
+      ['5', '空间体积融合', 'Volume fusion'],
+      ['6', 'Pi-Agent + RSI', 'Pi-Agent + RSI']
+    ],
+    note: [
+      '第 1–6 组均基于冻结视觉端的 Qwen2.5-VL-7B 主线；第 2–5 组从第 1 组权重续训 4 轮。选取第 4 组 W2 时参考了测试集结果，第 6 组三轮 RSI 候选均已回滚，沿用初始策略 v0。',
+      'Groups 1–6 share the frozen-vision Qwen2.5-VL-7B backbone; Groups 2–5 continue from Group 1 for 4 epochs. Test scores informed selecting Group 4 (W2), and all three Group 6 RSI proposals were rewound to v0.'
     ]
   }
 ]
@@ -64,7 +83,7 @@ function metricsFor(task, en) {
     add('json_valid', en ? 'Valid JSON' : 'JSON 合法率', '%')
     add('schema_valid', en ? 'Valid schema' : 'Schema 通过率', '%')
   }
-  if (task !== 0) {
+  if (task === 1 || task === 3) {
     add('pmae', en ? 'Mean PMAE' : '五项平均 PMAE', '%', 4, true)
     for (const measure of ['PMAE','MAE','MSE']) {
       for (const [field, zh, english, unit] of fields) {
@@ -73,8 +92,8 @@ function metricsFor(task, en) {
       }
     }
   }
-  if (task !== 2) textMetrics.forEach(id => add(id, id))
-  if (task === 0) {
+  if (task !== 3) textMetrics.forEach(id => add(id, id))
+  if (task === 2) {
     add('category_hit', en ? 'Category hit rate' : '菜名命中率', '%')
     add('detail_f1', en ? 'Detail F1' : '细节词 F1', '', 4)
     add('repeat', en ? 'Trigram repetition' : '三词重复率', '%', 2, true)
@@ -100,7 +119,7 @@ function csvLink(rows, metrics) {
 export default function Results({ en }) {
   const initialTask = () => {
     const q = Number(new URLSearchParams(location.search).get('task'))
-    return [0, 1, 2].includes(q) ? q : 0
+    return [0, 1, 2, 3].includes(q) ? q : 0
   }
   const [task, setTask] = useState(initialTask)
   const [metricId, setMetricId] = useState(() => tasks[initialTask()].metric)
@@ -108,11 +127,11 @@ export default function Results({ en }) {
   const current = tasks[task]
   const scores = window.DEMO_DATA.scores[current.id]
   const metrics = metricsFor(task, en)
-  const metric = metrics.find(m => m.id === metricId)
-  const first = scores[current.models[0][0]][metricId]
+  const metric = metrics.find(m => m.id === metricId) || metrics[0]
+  const first = scores[current.models[0][0]][metric.id]
   const rows = current.models.map(([id, zh, english]) => {
     const all = scores[id]
-    return { id, name: en ? english : zh, all, value: all[metricId] - (delta ? first : 0) }
+    return { id, name: en ? english : zh, all, value: all[metric.id] - (delta ? first : 0) }
   })
   const values = rows.map(r => r.value)
   const best = (metric.lower ? Math.min : Math.max)(...values)
@@ -120,10 +139,11 @@ export default function Results({ en }) {
   const Arrow = metric.lower ? ArrowDown : ArrowUp
   const unit = delta && metric.unit === '%' ? (en ? 'pp' : '百分点') : metric.unit
   const direction = metric.lower ? (en ? 'Lower is better' : '越低越好') : (en ? 'Higher is better' : '越高越好')
-  const caption = textMetrics.includes(metricId) ? ' × 100' : ''
+  const caption = textMetrics.includes(metric.id) ? ' × 100' : ''
   const lang = en ? 1 : 0
   const taskName = current.name[lang]
   const baseline = current.models[0][0]
+  const badge = id => (/^\d+$/.test(id) ? (en ? 'G' + id : '第 ' + id + ' 组') : id)
   const format = v => (delta && v > 0 ? '+' : '') + v.toFixed(metric.digits)
   return <section className="res-panel" id="results" data-task={task} aria-labelledby="res-heading">
     <div className="wrap">
@@ -141,14 +161,14 @@ export default function Results({ en }) {
         </div>
         <div className="res-filters">
           <label className="res-select">
-            <select aria-label={en ? 'Metric' : '评价指标'} value={metricId} onChange={e=>setMetricId(e.target.value)}>
+            <select aria-label={en ? 'Metric' : '评价指标'} value={metric.id} onChange={e=>setMetricId(e.target.value)}>
               {metrics.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
             </select>
             <ChevronDown size={15} aria-hidden="true" />
           </label>
           <button className="res-delta" aria-pressed={delta} onClick={()=>setDelta(x=>!x)}>
             <span className="res-switch" aria-hidden="true" />
-            {en ? 'Δ vs ' : '对比基线 '}{baseline}
+            {en ? 'Δ vs ' : '对比基线 '}{badge(baseline)}
           </button>
         </div>
       </div>
@@ -169,7 +189,7 @@ export default function Results({ en }) {
           const bestRow = row.value === best
           return <div role="row" className={'res-row res-entry' + (bestRow ? ' res-best' : '')} key={row.id}>
             <div className="res-label" role="rowheader">
-              <span>{row.id === 'rgb-extra' ? 'RGB+' : row.id}</span>{row.name}
+              <span>{badge(row.id)}</span>{row.name}
             </div>
             <div className="res-track" aria-hidden="true">
               {ticks.map((t,i) => <i key={i} style={{left:i * 25 + '%'}} className={t===0?'res-zero':''} />)}

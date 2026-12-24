@@ -9,7 +9,8 @@
   color-scheme: dark;
 }
 .res-panel[data-task="1"] { --res-accent: #7adaca; }
-.res-panel[data-task="2"] { --res-accent: #f5c478; }
+.res-panel[data-task="2"] { --res-accent: #c5a3ff; }
+.res-panel[data-task="3"] { --res-accent: #f5c478; }
 .res-panel :is(button,select,a):focus-visible { outline: 2px solid var(--res-accent); outline-offset: 4px; }
 .res-panel :is(button,select,a) { cursor: pointer; }
 .res-head, .res-toolbar, .res-tabs, .res-filters, .res-delta, .res-meta,
@@ -30,9 +31,9 @@
 .res-head a:hover { color: var(--res-accent); }
 .res-toolbar { gap: 18px; flex-wrap: wrap; margin: 28px 0 24px; }
 .res-tabs, .res-select { border-radius: 28px; border: 1px solid #b5cced47; }
-.res-tabs { padding: 4px; }
+.res-tabs { padding: 4px; flex-wrap: wrap; gap: 2px; }
 .res-tabs button {
-  font-size: 14px; font-weight: 500; padding: 9px 23px;
+  font-size: 14px; font-weight: 500; padding: 9px 18px; white-space: nowrap;
   line-height: 1.45; border-radius: 24px; color: #c4cee0; transition: background .18s, color .18s;
 }
 .res-tabs button:hover, .res-select:hover { background: #ffffff0b; }

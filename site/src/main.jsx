@@ -1,6 +1,6 @@
-import React,{useState,useEffect,useRef} from 'react'
+import React,{useState,useEffect} from 'react'
 import {createRoot} from 'react-dom/client'
-import {Sun,Moon,Github,ArrowUp,ArrowUpRight,ScanText,ChartNoAxesColumn,Leaf,Menu,X,CirclePlay,CirclePause,ArrowRight,Workflow,Languages} from 'lucide-react'
+import {Sun,Moon,Github,ArrowUp,ArrowUpRight,ScanText,ChartNoAxesColumn,Leaf,Sparkles,Menu,X,CirclePlay,CirclePause,ArrowRight,Workflow,Languages} from 'lucide-react'
 import './base.css'
 import Playground from './Playground.jsx'
 import Methods from './Methods.jsx'
@@ -12,13 +12,15 @@ const names=['Overview','Playground','Methods','Results']
 const hrefs=['index','playground','methods','results']
 const page=document.body.dataset.page||'index'
 const active=hrefs.indexOf(page)
-const methodIds=['caption','recipe','depth','agent']
-const methodIndex=()=>location.hash==='#trace'?3:Math.max(0,methodIds.indexOf(location.hash.slice(1)))
+const methodIds=['task1','task2','task3-rl','task3-challenge']
+const hashToMethod={task1:0,caption:0,task2:1,recipe:1,'task3-rl':2,rl:2,'task3-challenge':3,depth:3,agent:3,trace:3,geometry:3}
+const methodIndex=()=>hashToMethod[location.hash.slice(1)]??0
 const route=new URLSearchParams(location.search)
 const pref=key=>{try{return localStorage.getItem('plate-'+key)==='1'}catch{return false}}
 const legacy={playground:'playground.html',methods:'methods.html',agent:'methods.html#agent',results:'results.html'}
 if(page==='index'&&Object.hasOwn(legacy,location.hash.slice(1)))location.replace(legacy[location.hash.slice(1)])
-const colors=['var(--blue)','var(--teal)','var(--amber)']
+const colors=['var(--blue)','var(--teal)','var(--purple)','var(--amber)']
+const taskLabels=en=>en?['Task 1','Task 2','Task 3 · RL','Task 3 · Challenge']:['任务一','任务二','任务三强化学习','任务三极限挑战']
 function Logo(){return <a className="logo" href="./index.html"><img src="./mark.svg" width="34" height="34" alt=""/>Beyond <em>the</em> Plate</a>}
 function Nav({en,setEn,dark,setDark}){
  const [open,setOpen]=useState(false)
@@ -61,11 +63,11 @@ function Plates({en}){
      <ellipse cx="580" cy="208" rx="380" ry="117" transform="rotate(-7 580 208)" opacity=".45"/>
      <ellipse cx="580" cy="208" rx="364" ry="106" transform="rotate(-7 580 208)" strokeDasharray="3 6"/>
     </g>
-    {[[225,160],[349,285],[927,125],[1040,217],[860,296],[335,97],[146,302]].map(([x,y],i)=><g key={x} transform={'translate('+x+' '+y+')'} fill={['#3b62b9','#2b917f','#dc983c'][i%3]}><circle r="8" opacity=".09"/><circle r="3.2"/></g>)}
+    {[[225,160],[349,285],[927,125],[1040,217],[860,296],[335,97],[146,302]].map(([x,y],i)=><g key={x} transform={'translate('+x+' '+y+')'} fill={['#3b62b9','#2b917f','#835ec4','#dc983c'][i%4]}><circle r="8" opacity=".09"/><circle r="3.2"/></g>)}
   </svg>
   <div className="ring" aria-hidden="true"><svg viewBox="0 0 400 400"><g transform="translate(200 200)">
   {[181,190,198].map((r,i)=><circle r={r} key={r} fill="none" stroke="currentColor" strokeOpacity={i===2?.22:.36} strokeDasharray={i===0?'1 3':undefined} strokeWidth=".8"/>)}
-  <g className="spinning">{Array.from({length:150},(_,i)=><line key={i} transform={'rotate('+i*2.4+')'} x1="0" y1="-187" x2="0" y2={i%5===0?-176:-182} stroke={['#3357ad','#287e73','#c08337'][Math.floor(i/50)]} strokeWidth="1.7" strokeLinecap="round" opacity={i%5===0?.95:.56}/>)}<circle cy="-198" r="4" fill="#db923d"/></g></g></svg></div>
+  <g className="spinning">{Array.from({length:150},(_,i)=><line key={i} transform={'rotate('+i*2.4+')'} x1="0" y1="-187" x2="0" y2={i%5===0?-176:-182} stroke={['#3357ad','#287e73','#7854b8','#c08337'][Math.floor(i/38)%4]} strokeWidth="1.7" strokeLinecap="round" opacity={i%5===0?.95:.56}/>)}<circle cy="-198" r="4" fill="#db923d"/></g></g></svg></div>
   {[-2,-1,0,1,2].map((p)=>{
    const id=list[(slide+list.length+p)%list.length]
    const idx=captions.findIndex(t=>t.id===id),t=captions[idx]
@@ -75,13 +77,14 @@ function Plates({en}){
    </a>})}
   </div>
   <div className="atlas-foot">
-    <div className="atlas-tags">{(en?['Captioning','Ingredients','Nutrition']:['图像描述','食材分析','营养估计']).map((v,i)=><a key={v} href={'./playground.html?task='+i}><span><i style={{background:colors[i]}}/>{v}</span></a>)}</div>
+    <div className="atlas-tags">{taskLabels(en).map((v,i)=><a key={v} href={'./playground.html?task='+i}><span><i style={{background:colors[i]}}/>{v}</span></a>)}</div>
     <div className="pager"><button aria-label={paused?'Play':'Pause'} onClick={()=>setPaused(!paused)}>{paused?<CirclePlay/>:<CirclePause/>}</button><span>{String(slide+1).padStart(2,'0')} / 08</span><button onClick={()=>setSlide((slide+1)%list.length)} aria-label={en?'Next dishes':'下一组菜品'}><ArrowRight size={19}/></button></div>
   </div>
  </div>
 }
 function App(){
- const [en,setEn]=useState(()=>pref('en')),[dark,setDark]=useState(()=>pref('dark')),[task,setTask]=useState(()=>[1,2].includes(+route.get('task'))?+route.get('task'):0)
+ const [en,setEn]=useState(()=>pref('en')),[dark,setDark]=useState(()=>pref('dark'))
+ const [task,setTask]=useState(()=>[1,2,3].includes(+route.get('task'))?+route.get('task'):0)
  const [captionIdx,setCaptionIdx]=useState(()=>Math.max(0,window.DEMO_DATA.captions.findIndex(d=>d.id===+route.get('dish')))),[dishIdx,setDishIdx]=useState(0)
  const [method,setMethod]=useState(methodIndex)
  const t=(a,b)=>en?b:a
@@ -92,13 +95,13 @@ function App(){
  },[en,dark])
  useEffect(()=>{
    const jump=()=>{
-     if(page==='methods'){setMethod(methodIndex());if(location.hash!=='#trace')window.scrollTo({top:0,behavior:'instant'})}
+     if(page==='methods'){setMethod(methodIndex());if(location.hash!=='#trace'&&location.hash!=='#agent'&&location.hash!=='#geometry')window.scrollTo({top:0,behavior:'instant'})}
      if(page==='index'&&Object.hasOwn(legacy,location.hash.slice(1)))location.replace(legacy[location.hash.slice(1)])
    }
    window.addEventListener('hashchange',jump);return()=>window.removeEventListener('hashchange',jump)
  },[])
  return <>
-  <Ink home={page==='index'}/>
+  <Ink/>
   <Nav {...{en,setEn,dark,setDark}}/>
   <main>
    {page==='index'&&<section id="overview" className="hero">
@@ -107,7 +110,7 @@ function App(){
      <div className="hero-copy">
       <h1>Beyond <em>the</em> Plate</h1>
       <p className="hero-sub">From Visual Perception to Nutritional Understanding</p>
-      <p className="lead">{t('从描述一道菜，到辨认食材、估算一整盘的营养。','What can a single photograph tell us about a meal?')}</p>
+      <p className="lead">{t('从任务一图像描述、任务二食材预测，到任务三强化学习与整盘营养极限挑战。','From food captioning and ingredient analysis to GRPO reinforcement learning and plate-level nutrition.')}</p>
       <div className="ctas">
        <a className="action" href="./playground.html">{t('探索样例','Explore demo')}<ArrowRight size={17}/></a>
        <a className="action secondary" href="./methods.html#trace"><Workflow size={17}/>{t('查看 Agent 轨迹','Agent traces')}</a>
@@ -118,7 +121,7 @@ function App(){
    </section>}
    {page==='playground'&&<section id="playground" className="wrap block" style={{'--accent':colors[task]}}>
     <div className="section-head"><h2>Play<em>ground</em></h2><span>{t('真实测试样本 · 离线预计算结果','Test samples · Precomputed predictions')}</span></div>
-    <div className="tabs">{[ScanText,Leaf,ChartNoAxesColumn].map((I,i)=><button key={i} aria-pressed={task===i} onClick={()=>setTask(i)} style={{'--tab':colors[i]}}><I size={19}/><span>{(en?['Captioning','Ingredients','Nutrition']:['图像描述','食材分析','营养估计'])[i]}</span></button>)}</div>
+    <div className="tabs">{[ScanText,Leaf,Sparkles,ChartNoAxesColumn].map((I,i)=><button key={i} aria-pressed={task===i} onClick={()=>setTask(i)} style={{'--tab':colors[i]}}><I size={19}/><span>{taskLabels(en)[i]}</span></button>)}</div>
     <Playground {...{en,task,setTask,captionIdx,setCaptionIdx,dishIdx,setDishIdx}}/>
    </section>}
    {page==='methods'&&<Methods {...{en,method}} setMethod={i=>{setMethod(i);location.hash=methodIds[i]}}/>}
