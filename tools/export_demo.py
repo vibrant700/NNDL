@@ -26,6 +26,7 @@ TASK1_RUNS = {
     "R2": ("grid_gru", CAP / "unified-v2/resnet101-self-cross-attention-gru/predictions"),
     "R3": ("resnet_transformer", CAP / "unified-v2/resnet101-transformer/predictions"),
     "R4": ("vit_transformer", CAP / "unified-v2/vit-b16-transformer/predictions"),
+    "R5": ("E4", CAP / "tuned-v1/E4"),
 }
 RL_RUNS = {
     "Base": ("E4", CAP / "tuned-v1/E4/test-captions.jsonl"),
@@ -195,16 +196,16 @@ def dishes(truth, rec, reuse_media=False):
 def scores(truth, rec):
     task1, task2, task3_rl, task3_challenge = {}, {}, {}, {}
 
-    # Task 1: unified-v2 4 midterm routes (R1-R4)
+    # Task 1: unified-v2 4 midterm routes (R1-R4) + Optuna tuned (R5 = E4)
     u2 = {r["model"]: r for r in rows(CAP / "unified-v2/reports/task1__unified-v2__comparison.csv")}
+    tuned = {r["group"]: r for r in rows(CAP / "tuned-v1/comparison.csv")}
     for key, (model_id, _) in TASK1_RUNS.items():
-        row = u2[model_id]
+        row = tuned[model_id] if model_id in tuned else u2[model_id]
         task1[key] = {k: float(row[k]) * 100 for k in TEXT}
 
     # Task 3 RL: post-tuning supervised baseline (E4) + GRPO (E5, E6)
     sys.path.insert(0, str(ROOT))
     from task1.grpo_rewards import _dish_name, _features, _tokens
-    tuned = {r["group"]: r for r in rows(CAP / "tuned-v1/comparison.csv")}
     for key, (group_id, cap_path) in RL_RUNS.items():
         row = tuned[group_id]
         if row["complete"] != "True" or int(row["samples"]) != 4938:
@@ -269,7 +270,7 @@ def scores(truth, rec):
             for m in ("mae", "mse", "pmae"):
                 task3_challenge["6"][f"{m}_{row['field']}"] = float(row[m])
 
-    if (len(task1), len(task2), len(task3_rl), len(task3_challenge)) != (4, 8, 3, 6):
+    if (len(task1), len(task2), len(task3_rl), len(task3_challenge)) != (5, 8, 3, 6):
         raise ValueError("Missing evaluation rows")
     for score in (*task2.values(), *task3_challenge.values()):
         if not math.isclose(score["pmae"], sum(score["pmae_" + k] for k in FIELDS) / len(FIELDS), abs_tol=1e-6):

@@ -9,11 +9,12 @@ const tasks = [
       ['R1', 'ResNet-101 + GRU', 'ResNet-101 + GRU'],
       ['R2', '7×7 空间注意力 + GRU', '7×7 Spatial Attn + GRU'],
       ['R3', 'ResNet-101 + Transformer', 'ResNet-101 + Transformer'],
-      ['R4', 'ViT-B/16 + Transformer', 'ViT-B/16 + Transformer']
+      ['R4', 'ViT-B/16 + Transformer', 'ViT-B/16 + Transformer'],
+      ['R5', 'ViT-B/16 + Transformer · Optuna', 'ViT-B/16 + Transformer · Optuna']
     ],
     note: [
-      '四条架构路线采用统一的 Food500Cap 划分与交叉熵监督训练协议，统一在 4,938 张测试图上使用 Beam-5 评估。',
-      'All four architectures share the same Food500Cap split and supervised cross-entropy protocol, evaluated on 4,938 test images with Beam-5.'
+      'R1–R4 采用统一的 Food500Cap 划分与交叉熵监督协议；R5 在 R4 基础上经 Optuna 超参优化（20 组 TPE 搜索），统一在 4,938 张测试图上以 Beam-5 评估。',
+      'R1–R4 share the same Food500Cap split and supervised protocol; R5 adds Optuna hyperparameter tuning (20 TPE trials) on R4, all evaluated on 4,938 test images with Beam-5.'
     ]
   },
   {

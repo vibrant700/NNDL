@@ -93,9 +93,10 @@ function Captions({ en, item, rl }) {
         R1: 'ResNet-101 + GRU',
         R2: en ? 'ResNet-101 Grid Attn + GRU' : 'ResNet-101 空间注意力 + GRU',
         R3: 'ResNet-101 + Transformer',
-        R4: 'ViT-B/16 + Transformer'
+        R4: 'ViT-B/16 + Transformer',
+        R5: 'ViT-B/16 + Transformer · Optuna'
       }
-  const [models, setModels] = useState(rl ? ['Base', 'GRPO-2'] : ['R1', 'R4'])
+  const [models, setModels] = useState(rl ? ['Base', 'GRPO-2'] : ['R1', 'R5'])
   const [highlight, setHighlight] = useState(true)
   const [showRef, setShowRef] = useState(true)
   const words = new Set(text(item.reference).toLowerCase().match(/[a-z]+/g))
