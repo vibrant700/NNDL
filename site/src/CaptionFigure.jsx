@@ -145,7 +145,7 @@ function Route4({en,photo}){
  return <>
   <Panel x={8} y={8} w={388} h={346} title={t('①  冻结 ViT-B/16 全局 Patch 编码','①  Frozen ViT-B/16 patch encoding')} badge="196 × 768"/>
   <Panel x={414} y={8} w={418} h={346} title={t('②  视觉投影 + Transformer 解码器','②  Projection + Transformer decoder')} badge={t('可训练解码端','Trainable')}/>
-  <Panel x={850} y={8} w={342} h={346} title={t('③  交叉熵监督与 Beam-5 生成','③  Cross-entropy & Beam-5')} badge="CIDEr-D 44.03"/>
+  <Panel x={850} y={8} w={342} h={346} title={t('③  交叉熵监督与 Beam-5 生成','③  Cross-entropy & Beam-5')} badge="Beam-5"/>
 
   <Photo x={24} y={64} w={114} h={90} src={photo} label="224 × 224 RGB"/>
   <Line d="M138 109 H164" tone="blue"/>

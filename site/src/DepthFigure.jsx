@@ -9,7 +9,7 @@ function GlobalRoutes({en,photo,mode}){
  return <>
   <Panel x={6} y={6} w={390} h={402} title={t('①  冻结 7B 视觉塔与单目深度分支','①  Frozen 7B vision & monocular depth')} badge={hasDepth?(isMetric?'RGB + DA3 Metric':'RGB + V2 Rel'):'RGB Only'}/>
   <Panel x={414} y={6} w={420} h={402} title={t('②  序列拼接与 28 层 QLoRA 语言主干','②  Sequence concat & 28-layer QLoRA LLM')} badge={isWarm?t('从第 1 组续训 4 轮','Warm-start +4 ep'):t('从原始 7B 训 8 轮','From scratch 8 ep')}/>
-  <Panel x={852} y={6} w={342} h={402} title={t('③  提示词末位五项整盘回归','③  Prompt-end whole-plate regression')} badge={mode===3?'W2 · 23.4558%':'ℝ⁵ Totals'}/>
+  <Panel x={852} y={6} w={342} h={402} title={t('③  提示词末位五项整盘回归','③  Prompt-end whole-plate regression')} badge={mode===3?'W2 · ℝ^{5}':'ℝ^{5} Totals'}/>
 
   {/* Shared Row 1: RGB -> Frozen 7B Vision Tower */}
   <Photo x={22} y={54} w={102} h={80} src={photo} label="640×480 RGB"/>
@@ -62,13 +62,8 @@ function GlobalRoutes({en,photo,mode}){
    info={t('输出经 Softplus 乘以训练集标准差保证严格非负；损失函数为五项各自除以训练标准差后的均方误差之和。','Softplus output scaled by training std ensures non-negativity; trained with standardized 5-target MSE.')}/>
   <Line d="M1023 242 V276" tone="orange"/>
   <Box x={874} y={276} w={298} h={98} tone={mode===3?'navy':'teal'}
-   title={t('整盘五项营养预测  ŷ ∈ ℝ⁵','Five whole-plate predictions  ŷ ∈ ℝ⁵')}
-   sub={[
-    t('测试 PMAE 23.8396% · 重量 30.32 g','Test PMAE 23.8396% · Mass 30.32 g'),
-    t('测试 PMAE 23.5125% · 续训第 3 轮最优','Test PMAE 23.5125% · Epoch 3 best'),
-    t('测试 PMAE 23.4634% · 热量 50.16 kcal','Test PMAE 23.4634% · 50.16 kcal'),
-    t('胜出 W2 · 测试 PMAE 23.4558% · 热量 50.01 kcal','Winner W2 · Test PMAE 23.4558% · 50.01 kcal')
-   ][mode]}/>
+   title={t('整盘五项营养预测  ŷ ∈ ℝ^{5}','Five plate predictions  ŷ ∈ ℝ^{5}')}
+   sub={t('总重量 · 热量 · 蛋白质 · 脂肪 · 碳水','Mass · Calories · Protein · Fat · Carbs')}/>
  </>
 }
 
@@ -79,7 +74,7 @@ function VolumeRoute5({en,photo}){
  return <>
   <Panel x={6} y={6} w={390} h={402} title={t('①  冻结 7B 视觉塔与空间体积积分','①  Frozen 7B vision & volume integral')} badge="SAM + DA3 cm³"/>
   <Panel x={414} y={6} w={420} h={402} title={t('②  逐 Patch 局部体积注入 + 28 层 QLoRA','②  Per-patch volume + 28-layer QLoRA LLM')} badge={t('从第 1 组续训 4 轮','Warm-start +4 ep')}/>
-  <Panel x={852} y={6} w={342} h={402} title={t('③  整盘回归头 + 总体积线性旁路','③  Global head + total-volume bypass')} badge="Val Best 26.28%"/>
+  <Panel x={852} y={6} w={342} h={402} title={t('③  整盘回归头 + 总体积线性旁路','③  Global head + total-volume bypass')} badge="Dual Bypass"/>
 
   {/* Same Row 1 as G1-G4: RGB -> Frozen 7B Vision Tower */}
   <Photo x={22} y={54} w={102} h={80} src={photo} label="640×480 RGB"/>
@@ -130,8 +125,8 @@ function VolumeRoute5({en,photo}){
   <OpNode x={1026} y={259} r={11} symbol="+" tone="orange"/>
   <Line d="M1026 270 V284" tone="orange"/>
   <Box x={874} y={284} w={298} h={90} tone="navy"
-   title={t('整盘五项营养预测  ŷ ∈ ℝ⁵','Five whole-plate predictions  ŷ ∈ ℝ⁵')}
-   sub={t('验证 PMAE 26.2773% (最优) · 测试 23.5331%','Val PMAE 26.2773% (best) · Test 23.5331%')}/>
+   title={t('整盘五项营养预测  ŷ ∈ ℝ^{5}','Five plate predictions  ŷ ∈ ℝ^{5}')}
+   sub={t('总重量 · 热量 · 蛋白质 · 脂肪 · 碳水','Mass · Calories · Protein · Fat · Carbs')}/>
  </>
 }
 

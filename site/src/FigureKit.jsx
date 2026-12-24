@@ -177,7 +177,6 @@ export function Figure({en,title,subtitle,modes=[],mode,onMode,height,legend=[],
    </div>
   </div>
   <div className="fg-controls">{controls}{legendRow}</div>
-  {delta&&<div className="fg-delta"><b>{t('对比要点','Key Δ')}</b><span>{delta}</span></div>}
   {plot}
   <div className="fg-hint">{t('左右滑动看全图，点选模块查看说明','Swipe to explore and tap a module')}</div>
   {caption}

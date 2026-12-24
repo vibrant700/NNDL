@@ -73,9 +73,9 @@ function GrpoImpl({en,composite,photo}){
    <Pill x={954} y={244} w={198} h={24} tone="blue" size={11.5} text="D_{KL}(π_{θ} ‖ π_{ref})"/>
   </Box>
   <Line d="M1053 280 V308" tone="orange"/>
-  <Box x={928} y={308} w={250} h={94} tone="navy" size={14.5} subSize={12}
+  <Box x={928} y={308} w={250} h={94} tone="navy" size={14.5} subSize={12.5}
    title={t('仅更新 Actor 参数 θ','Update Actor θ only')}
-   sub={composite?'GRPO-2 · CIDEr 68.70 · SPICE 17.97':'GRPO-1 · CIDEr 68.93 · B4 8.00'}
+   sub="θ ← θ − η ∇ℒ  ·  π_{old} ← π_{θ}"
    info={t('反向传播仅更新 Actor 解码器参数 θ（拉高 c₁、c₂ 概率，压低 c₃、c₄ 概率）；测试时统一用 Beam-5 解码。','Backprop updates only Actor decoder weights θ (reinforcing c₁/c₂ and suppressing c₃/c₄); test uses Beam-5.')}/>
  </>
 }

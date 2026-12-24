@@ -6,8 +6,8 @@ function VitStage({en,photo}){
  return <>
   {/* Left frozen ViT cleanly forks horizontally into Top Track (Group 1) and Bottom Track (Group 2) — ZERO crossing! */}
   <Panel x={6} y={6} w={336} h={358} title={t('①  冻结 ViT-B/16 特征','①  Frozen ViT-B/16')} badge="196 × 768"/>
-  <Panel x={360} y={6} w={834} h={172} title={t('②  第 1 组：纯 JSON 自回归生成（无回归头解耦）','②  Group 1: Pure JSON autoregressive tokens')} badge="F1 0.0776"/>
-  <Panel x={360} y={192} w={834} h={172} title={t('③  第 2 组：名称生成 + 双回归头首次解耦','③  Group 2: Constrained names + dual regression heads')} badge="F1 0.3216"/>
+  <Panel x={360} y={6} w={834} h={172} title={t('②  第 1 组：纯 JSON 自回归生成（无回归头解耦）','②  Group 1: Pure JSON autoregressive tokens')} badge="Discrete"/>
+  <Panel x={360} y={192} w={834} h={172} title={t('③  第 2 组：名称生成 + 双回归头首次解耦','③  Group 2: Constrained names + dual regression heads')} badge="Decoupled"/>
 
   <Photo x={24} y={64} w={106} h={84} src={photo} label="RGB"/>
   <Line d="M130 106 H156" tone="blue"/>
@@ -25,7 +25,7 @@ function VitStage({en,photo}){
   <Line d="M598 108 H624" tone="gray"/>
   <Tokens x={624} y={90} w={224} h={36} n={4} labels={['"name"','"120"','"cal"','...']} tone="gray"/>
   <Line d="M848 108 H874" tone="red"/>
-  <Box x={874} y={64} w={302} h={88} tone="red" title={t('第 1 组瓶颈：数值离散崩溃','Group 1: numeric blow-up')} sub={t('F1 0.0776 · 总重 MAE 150.1 g','F1 0.0776 · Mass MAE 150.1 g')}
+  <Box x={874} y={64} w={302} h={88} tone="red" title={t('第 1 组瓶颈：数值离散化','Group 1: discrete numeric tokens')} sub={t('词表交叉熵缺乏连续尺度梯度','Token CE lacks numeric magnitude scale')}
    info={t('交叉熵无法感知数字大小，单字符偏差导致热量预测极端发散（热量 MAE 4435.9 kcal）。','Discrete cross-entropy has no Euclidean magnitude scale, causing severe calorie outliers (4435.9 kcal MAE).')}/>
 
   {/* Bottom Track: Group 2 */}
@@ -42,10 +42,10 @@ function VitStage({en,photo}){
 function QwenEarly({en,photo}){
  const t=(a,b)=>en?b:a
  const cards=[
-  ['3','red',t('第 3 组 · Qwen-3B 零样本','G3 · Qwen-3B Zero-Shot'),t('不微调直接 Prompt 输出 JSON','Zero-shot JSON prompting'),'F1 0.1749 · 总重 MAE 100.5 g',t('具备基础食物词汇（100% 合法 JSON），但未校准 Nutrition5k 菜品命名与克重标尺。','Valid JSON out of the box, yet uncalibrated for Nutrition5k naming and portion scales (dish MAE 100.5 g).')],
-  ['4','orange',t('第 4 组 · QLoRA 纯 JSON','G4 · QLoRA Pure JSON'),t('4-bit QLoRA 微调 · 无回归头','4-bit QLoRA · Digit tokens'),'F1 0.4806 · 总重 MAE 57.5 g',t('语言微调将食材 F1 拉升至 0.4806，但仍靠字符拼浮点数，整盘 MAE 仍高达 57.54 g。','QLoRA lifts ingredient F1 to 0.4806, yet spelling floats via token CE leaves dish MAE high at 57.54 g.')],
-  ['5','blue',t('第 5 组 · 冻结主干 + 双头','G5 · Frozen LLM + Dual Heads'),t('冻结 Qwen · 仅训双回归头','Freeze Qwen · Heads only'),'F1 0.2108 · 总重 MAE 61.5 g',t('仅挂外部回归头而不微调语言主干远远不够：上游名称漏检导致单品对齐失效（F1 0.2108）。','Proves regression heads alone cannot compensate for a frozen unadapted backbone (F1 0.2108).')],
-  ['6','navy',t('第 6 组 · QLoRA + 双回归头','G6 · QLoRA + Dual Heads'),t('语言微调与连续回归联合训练','Joint QLoRA + dual heads'),'F1 0.5166 · 单品 MAE 16.47 g',t('融合 QLoRA 识别力与双回归头连续估重：F1 突破 0.5166，整盘总重 MAE 压低至 34.13 g、单品 MAE 16.47 g。','Combines QLoRA recognition with continuous dual heads: F1 jumps to 0.5166, dish MAE drops to 34.13 g, item MAE 16.47 g.')]
+  ['3','red',t('第 3 组 · Qwen-3B 零样本','G3 · Qwen-3B Zero-Shot'),t('不微调直接 Prompt 输出 JSON','Zero-shot JSON prompting'),t('无微调 · 离散字符数字','No tuning · Digit tokens'),t('具备基础食物词汇（100% 合法 JSON），但未校准 Nutrition5k 菜品命名与克重标尺。','Valid JSON out of the box, yet uncalibrated for Nutrition5k naming and portion scales.')],
+  ['4','orange',t('第 4 组 · QLoRA 纯 JSON','G4 · QLoRA Pure JSON'),t('4-bit QLoRA 微调 · 无回归头','4-bit QLoRA · Digit tokens'),t('语言微调 · 离散字符数字','QLoRA · Digit tokens'),t('语言微调提升食材识别能力，但仍靠语言头逐字拼写浮点数，缺乏连续数值梯度。','QLoRA improves ingredient naming, yet spelling floats via token CE lacks continuous regression gradients.')],
+  ['5','blue',t('第 5 组 · 冻结主干 + 双头','G5 · Frozen LLM + Dual Heads'),t('冻结 Qwen · 仅训双回归头','Freeze Qwen · Heads only'),t('无微调 · 连续双回归头','Frozen LLM · Dual heads'),t('仅挂外部回归头而不微调语言主干，上游名称漏检会导致单品克数对齐失效。','Regression heads alone cannot compensate for a frozen unadapted backbone.')],
+  ['6','navy',t('第 6 组 · QLoRA + 双回归头','G6 · QLoRA + Dual Heads'),t('语言微调与连续回归联合训练','Joint QLoRA + dual heads'),t('语言微调 + 连续双回归头','QLoRA + Dual heads'),t('将 QLoRA 的食材识别能力与双回归头的连续估重结合，成为第 7/8 组引入深度的纯 RGB 起点。','Combines QLoRA recognition with continuous dual heads as the pure-RGB anchor for Groups 7–8.')]
  ]
  return <>
   <Panel x={6} y={6} w={1188} h={362} title={t('任务二期中演进 · 第 3–6 组 Qwen2.5-VL-3B 架构消融（纯 RGB，未加深度）','Task 2 midterm ablation · Groups 3–6 Qwen2.5-VL-3B (pure RGB)')} badge="2×2 Controlled Matrix"/>

@@ -17,7 +17,7 @@ function Inference({en}){
   <Panel x={6} y={80} w={236} h={346} title={t('①  专家先算保底初值','①  Expert baseline')} badge="W2 · e ∈ ℝ⁵"/>
   <Panel x={258} y={80} w={374} h={346} title={t('②  白盒工具再算一版配方','②  Tool-computed recipe')} badge="Pi-Core · 312 tok"/>
   <Panel x={648} y={80} w={262} h={346} title={t('③  三道硬安检门控','③  Three safety gates')} badge={t('拦截高风险','Block unsafe')}/>
-  <Panel x={926} y={80} w={268} h={346} title={t('④  受控输出 (commit)','④  Constrained output')} badge="23.3585%"/>
+  <Panel x={926} y={80} w={268} h={346} title={t('④  受控输出 (commit)','④  Constrained output')} badge="Keep / Blend"/>
 
   {/* Step 1: Photo -> W2 baseline (top track) & Pi-Agent review (bottom track) */}
   <Photo x={48} y={132} w={152} h={104} src={window.DEMO_DATA.dishes[0].image}/>
@@ -69,7 +69,7 @@ function Inference({en}){
    info={t('仅对 159 张高置信餐盘执行保守残差融合（α=0.12），其中 105 张误差下降，并输出可读 JSONL 审计轨迹。','Blends only the 159 high-confidence dishes with α=0.12 toward recipe r (105 improved), logging full JSONL traces.')}/>
   <Line d="M1060 208 V228" tone="gray" dashed arrow={false}/>
   <Line d="M1060 320 V344" tone="orange"/>
-  <Box x={944} y={344} w={232} h={66} tone="navy" size={14.5} title={t('最终五项整盘预测','Final 5 plate totals')} sub={t('PMAE 23.4558% → 23.3585%','PMAE 23.4558% → 23.3585%')}
+  <Box x={944} y={344} w={232} h={66} tone="navy" size={14.5} title={t('最终五项整盘预测','Final 5 plate totals')} sub={t('总重量 · 热量 · 蛋白质 · 脂肪 · 碳水','Mass · Calories · Macros')}
    info={t('相比第 4 组 W2 (23.4558%)，第 6 组 Pi-Agent 五项指标全部改善，测试平均 PMAE 降至 23.3585%。','Improves all five targets over Group 4 W2 (23.4558% → 23.3585% mean PMAE).')}/>
  </>
 }
@@ -116,7 +116,7 @@ function Policy({en}){
   <Line d="M818 441 H802" tone="teal"/>
   <Box x={296} y={404} w={506} h={74} tone="orange" size={14.5} subSize={12} title={t('三轮候选全部回滚 · 锁定冻结 v0','All 3 proposals rewound · Freeze v0')} sub={t('验证门控起到“安全保险丝”作用，杜绝策略漂移','Gate acts as a safety fuse preventing policy drift')}/>
   <Line d="M296 441 H280" tone="orange"/>
-  <Box x={6} y={404} w={274} h={74} tone="navy" size={14.5} subSize={12.5} title={t('最终测试集评测 (506 张)','Test evaluation (506 dishes)')} sub={t('第 6 组 (v0) · PMAE 23.3585%','Group 6 (v0) · PMAE 23.3585%')}/>
+  <Box x={6} y={404} w={274} h={74} tone="navy" size={14.5} subSize={12.5} title={t('最终测试集评测 (506 张)','Test evaluation (506 dishes)')} sub={t('沿用冻结 v0 策略输出','Evaluated with frozen v0')}/>
  </>
 }
 
