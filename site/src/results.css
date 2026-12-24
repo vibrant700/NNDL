@@ -57,6 +57,37 @@
 .res-meta { margin-bottom: 24px; color: var(--res-mute); gap: 8px; font-size: 13px; }
 .res-meta strong { color: #eef5ff; font-weight: 600; }
 .res-direction { gap: 4px; margin-left: auto; }
+.res-quick { display: flex; flex-wrap: wrap; gap: 8px; margin: -6px 0 22px; }
+.res-quick button {
+  font-size: 13px; font-weight: 530; padding: 6px 14px; border-radius: 999px;
+  border: 1px solid #b5cced38; color: #c7d5ec; background: #ffffff05;
+  transition: background .18s, color .18s, border-color .18s;
+}
+.res-quick button:hover { border-color: var(--res-accent); color: #fff; }
+.res-quick button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--res-accent) 18%, transparent);
+  border-color: var(--res-accent); color: var(--res-accent); font-weight: 620;
+}
+.res-matrix-wrap { overflow-x: auto; border-top: 1px solid var(--res-line); }
+.res-matrix { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 720px; }
+.res-matrix thead th {
+  font-size: 12px; font-weight: 550; color: var(--res-mute); text-align: right;
+  padding: 13px 10px 12px; border-bottom: 1px solid var(--res-line); white-space: nowrap;
+}
+.res-matrix thead th:first-child { text-align: left; padding-left: 0; }
+.res-matrix thead th small { display: block; font-size: 11px; font-weight: 450; opacity: .78; margin-top: 2px; }
+.res-matrix tbody tr { border-bottom: 1px solid #adbee71f; }
+.res-matrix tbody tr:hover { background: #ffffff06; }
+.res-matrix tbody th { font-weight: 500; text-align: left; padding: 13px 12px 13px 0; white-space: nowrap; }
+.res-matrix tbody td { text-align: right; padding: 11px 10px; vertical-align: middle; }
+.res-cell-val { font-size: 15px; font-weight: 500; color: #e8effc; letter-spacing: -.01em; }
+.res-cell-bar {
+  margin-top: 5px; height: 4px; border-radius: 3px; background: #b5cced1c; overflow: hidden;
+  display: flex; justify-content: flex-end;
+}
+.res-cell-bar i { display: block; height: 100%; background: #7f97bd; border-radius: 3px; transition: width .35s ease; }
+.res-cell-best .res-cell-val { color: var(--res-accent); font-weight: 680; }
+.res-cell-best .res-cell-bar i { background: var(--res-accent); }
 .res-chart { font-size: 15px; }
 .res-row {
   display: grid;

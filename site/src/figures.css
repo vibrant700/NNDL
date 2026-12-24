@@ -1,20 +1,22 @@
 .fg-plate,.fg-dialog,.pi-tree{
- --fig-blue:#dae7fe;--fig-blue-ink:#1e447c;--fig-blue-line:#4f76b5;
- --fig-teal:#d8eee9;--fig-teal-ink:#12594d;--fig-teal-line:#278575;
- --fig-orange:#ffead6;--fig-orange-line:#d67c32;--fig-orange-ink:#8d430e;
- --fig-purple:#ecdef9;--fig-purple-line:#946eba;--fig-purple-ink:#654186;
- --fig-gray:#e8edf5;--fig-gray-line:#586b85;--fig-gray-ink:#233451;
- --fig-red:#ffe6e2;--fig-red-line:#cb5a4c;--fig-red-ink:#942e22;
- --fig-navy:#193660;--fig-navy-ink:#f6fbff;--fig-navy-line:#30568c
+ --fig-panel:#f5f8fc;--fig-panel-line:#cbd6e8;--fig-panel-ink:#1e355a;
+ --fig-blue:#e6effc;--fig-blue-ink:#1a3b70;--fig-blue-line:#4a73b8;
+ --fig-teal:#e3f3ef;--fig-teal-ink:#105246;--fig-teal-line:#288272;
+ --fig-orange:#fef0df;--fig-orange-line:#cf782a;--fig-orange-ink:#7f3c08;
+ --fig-purple:#f1eafb;--fig-purple-line:#8665b3;--fig-purple-ink:#503475;
+ --fig-gray:#eef2f7;--fig-gray-line:#70829c;--fig-gray-ink:#263752;
+ --fig-red:#fdeae7;--fig-red-line:#c5564a;--fig-red-ink:#8b2a20;
+ --fig-navy:#1a3663;--fig-navy-ink:#f7fbff;--fig-navy-line:#2c528e
 }
 [data-theme=dark] :is(.fg-plate,.fg-dialog,.pi-tree){
- --fig-blue:#1d375d;--fig-blue-line:#84ade4;--fig-blue-ink:#e0edff;
- --fig-teal:#163e40;--fig-teal-line:#69bdb2;--fig-teal-ink:#c6f2eb;
- --fig-orange:#4f3321;--fig-orange-line:#e49c61;--fig-orange-ink:#ffe3bc;
- --fig-purple:#372747;--fig-purple-line:#ae91d3;--fig-purple-ink:#ead6ff;
- --fig-gray:#22324c;--fig-gray-line:#95a9cc;--fig-gray-ink:#dbe6f9;
- --fig-red:#512c33;--fig-red-line:#e18678;--fig-red-ink:#ffdbd7;
- --fig-navy:#203d74;--fig-navy-line:#97bbf9
+ --fig-panel:#132136;--fig-panel-line:#2e4261;--fig-panel-ink:#d6e4fa;
+ --fig-blue:#1c3252;--fig-blue-line:#7ca8e6;--fig-blue-ink:#dceaff;
+ --fig-teal:#163b3c;--fig-teal-line:#66bcb1;--fig-teal-ink:#c9f3ec;
+ --fig-orange:#472e1c;--fig-orange-line:#e59c5b;--fig-orange-ink:#ffe2bf;
+ --fig-purple:#322545;--fig-purple-line:#b093db;--fig-purple-ink:#ebe0ff;
+ --fig-gray:#1f2e45;--fig-gray-line:#8fa3c2;--fig-gray-ink:#d7e3f5;
+ --fig-red:#4b282e;--fig-red-line:#df8275;--fig-red-ink:#ffd9d4;
+ --fig-navy:#234278;--fig-navy-line:#90b6f8
 }
 .fg-plate,.fg-dialog{min-width:0;padding:22px 23px 0;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:0 5px 20px #1f386105}
 .fg-header,.fg-options,.fg-controls,.fg-labels,.fg-labels span,.fg-choices,.fg-explain,.fg-bar,.fg-bar>div,.fg-btn,.fg-split-label{display:flex;align-items:center}

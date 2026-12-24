@@ -4,7 +4,7 @@ import './figures.css'
 
 const Diagram=createContext(null)
 const color=(tone,key='')=>'var(--fig-'+tone+key+')'
-const palette=['blue','teal','orange','purple','gray','red','navy']
+const palette=['panel','blue','teal','orange','purple','gray','red','navy']
 const keyId=s=>s.replace(/[^a-zA-Z0-9_-]/g,'')
 
 export function Hot({label,info,active=false,onSelect,children}){
@@ -22,11 +22,11 @@ export function Txt({x,y,size=15,tone='gray',bold=false,anchor='middle',children
  return <text x={x} y={y} textAnchor={anchor} dominantBaseline="central" fontWeight={bold?650:480} fontSize={size} fill={color(tone,'-ink')} {...props}>{children}</text>
 }
 
-export function Panel({x,y,w,h,title,badge,tone='blue',dashed=false}){
+export function Panel({x,y,w,h,title,badge,tone='panel',dashed=false}){
  return <g>
-  <rect x={x} y={y} width={w} height={h} rx={12} fill={color(tone)} fillOpacity=".24" stroke={color(tone,'-line')} strokeOpacity=".52" strokeWidth="1.35" strokeDasharray={dashed?'6 4':undefined}/>
-  {title&&<Txt x={x+15} y={y+22} anchor="start" bold size={16} tone={tone}>{title}</Txt>}
-  {badge&&<Txt x={x+w-14} y={y+22} anchor="end" size={12.5} tone={tone}>{badge}</Txt>}
+  <rect x={x} y={y} width={w} height={h} rx={12} fill={color(tone)} fillOpacity={tone==='panel'?'.72':'.18'} stroke={color(tone,'-line')} strokeOpacity={tone==='panel'?'.88':'.55'} strokeWidth="1.3" strokeDasharray={dashed?'6 4':undefined}/>
+  {title&&<Txt x={x+15} y={y+22} anchor="start" bold size={15.5} tone={tone}>{title}</Txt>}
+  {badge&&<Txt x={x+w-14} y={y+22} anchor="end" size={12} tone="gray">{badge}</Txt>}
  </g>
 }
 

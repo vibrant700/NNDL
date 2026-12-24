@@ -71,26 +71,46 @@ const fields = [
 ]
 const textMetrics = ['BLEU-1','BLEU-2','BLEU-3','BLEU-4','METEOR','ROUGE-L','CIDEr-D','SPICE']
 
+function groupColumns(kind, task, en) {
+  const cols = []
+  if (task === 1 && (kind === 'all_mae' || kind === 'all_mse')) {
+    const isMse = kind === 'all_mse'
+    cols.push({
+      id: isMse ? 'mse' : 'mae',
+      name: en ? 'Item mass' : '单品重量',
+      unit: isMse ? 'g²' : 'g',
+      digits: isMse ? 1 : 2
+    })
+  }
+  const prefix = kind === 'all_mae' ? 'mae_' : kind === 'all_mse' ? 'mse_' : 'pmae_'
+  for (const [field, zh, english, unit] of fields) {
+    cols.push({
+      id: prefix + field,
+      name: en ? english : zh,
+      unit: kind === 'all_pmae' ? '%' : unit + (kind === 'all_mse' ? '²' : ''),
+      digits: kind === 'all_pmae' ? 2 : kind === 'all_mse' ? 1 : 2
+    })
+  }
+  return cols
+}
+
 function metricsFor(task, en) {
   const options = []
-  function add(id, name, unit = '', digits = 2, lower = false) {
-    options.push({ id, name, unit, digits, lower })
+  function add(id, name, unit = '', digits = 2, lower = false, group = false) {
+    options.push({ id, name, unit, digits, lower, group })
   }
   if (task === 1) {
     add('f1', en ? 'Ingredient F1' : '食材 F1', '', 4)
-    add('mae', en ? 'Ingredient MAE' : '食材重量 MAE', 'g', 3, true)
-    add('mse', en ? 'Ingredient MSE' : '食材重量 MSE', 'g²', 2, true)
-    add('json_valid', en ? 'Valid JSON' : 'JSON 合法率', '%')
-    add('schema_valid', en ? 'Valid schema' : 'Schema 通过率', '%')
   }
   if (task === 1 || task === 3) {
-    add('pmae', en ? 'Mean PMAE' : '五项平均 PMAE', '%', 4, true)
-    for (const measure of ['PMAE','MAE','MSE']) {
-      for (const [field, zh, english, unit] of fields) {
-        add(measure.toLowerCase() + '_' + field, (en ? english : zh) + ' · ' + measure,
-          measure === 'PMAE' ? '%' : unit + (measure === 'MSE' ? '²' : ''), measure === 'PMAE' ? 4 : 3, true)
-      }
-    }
+    add('pmae', en ? 'Total Mean PMAE' : '五项平均 PMAE', '%', 4, true)
+    add('all_mae', en ? 'All MAE (Full table)' : '全部 MAE（各项全列）', '', 2, true, true)
+    add('all_mse', en ? 'All MSE (Full table)' : '全部 MSE（各项全列）', '', 1, true, true)
+    add('all_pmae', en ? 'All PMAE (Per target)' : '各项 PMAE（五项全列）', '%', 2, true, true)
+  }
+  if (task === 1) {
+    add('json_valid', en ? 'Valid JSON' : 'JSON 合法率', '%')
+    add('schema_valid', en ? 'Valid schema' : 'Schema 通过率', '%')
   }
   if (task !== 3) textMetrics.forEach(id => add(id, id))
   if (task === 2) {
@@ -99,6 +119,20 @@ function metricsFor(task, en) {
     add('repeat', en ? 'Trigram repetition' : '三词重复率', '%', 2, true)
   }
   return options
+}
+
+function csvColumns(task) {
+  const cols = []
+  if (task === 1) cols.push('f1', 'mae', 'mse', 'json_valid', 'schema_valid')
+  if (task === 1 || task === 3) {
+    cols.push('pmae')
+    for (const m of ['pmae', 'mae', 'mse']) {
+      for (const [f] of fields) cols.push(m + '_' + f)
+    }
+  }
+  if (task !== 3) cols.push(...textMetrics)
+  if (task === 2) cols.push('category_hit', 'detail_f1', 'repeat')
+  return cols
 }
 
 // Zero-based bars for absolute scores, symmetric scales for signed differences.
@@ -111,8 +145,15 @@ function scaleFor(values, delta) {
   return { span, ticks }
 }
 
-function csvLink(rows, metrics) {
-  const lines = [['model', ...metrics.map(m => m.id)], ...rows.map(r => [r.id, ...metrics.map(m => r.all[m.id])])]
+function fmtNum(v, digits, signed = false) {
+  if (!Number.isFinite(v)) return '—'
+  const abs = Math.abs(v)
+  const str = abs >= 1e5 ? v.toExponential(2) : abs >= 1e3 ? v.toFixed(0) : v.toFixed(digits)
+  return (signed && v > 0 ? '+' : '') + str
+}
+
+function csvLink(rows, cols) {
+  const lines = [['model', ...cols], ...rows.map(r => [r.id, ...cols.map(c => r.all[c])])]
   return 'data:text/csv;charset=utf-8,' + encodeURIComponent(lines.map(line => line.join(',')).join('\r\n'))
 }
 
@@ -128,28 +169,50 @@ export default function Results({ en }) {
   const scores = window.DEMO_DATA.scores[current.id]
   const metrics = metricsFor(task, en)
   const metric = metrics.find(m => m.id === metricId) || metrics[0]
-  const first = scores[current.models[0][0]][metric.id]
-  const rows = current.models.map(([id, zh, english]) => {
-    const all = scores[id]
-    return { id, name: en ? english : zh, all, value: all[metric.id] - (delta ? first : 0) }
-  })
-  const values = rows.map(r => r.value)
-  const best = (metric.lower ? Math.min : Math.max)(...values)
-  const { ticks, span } = scaleFor(values, delta)
-  const Arrow = metric.lower ? ArrowDown : ArrowUp
-  const unit = delta && metric.unit === '%' ? (en ? 'pp' : '百分点') : metric.unit
-  const direction = metric.lower ? (en ? 'Lower is better' : '越低越好') : (en ? 'Higher is better' : '越高越好')
-  const caption = textMetrics.includes(metric.id) ? ' × 100' : ''
   const lang = en ? 1 : 0
   const taskName = current.name[lang]
   const baseline = current.models[0][0]
   const badge = id => (/^\d+$/.test(id) ? (en ? 'G' + id : '第 ' + id + ' 组') : id)
-  const format = v => (delta && v > 0 ? '+' : '') + v.toFixed(metric.digits)
+
+  const baseRows = current.models.map(([id, zh, english]) => ({
+    id, name: en ? english : zh, all: scores[id]
+  }))
+
+  const isGroup = !!metric.group
+  const cols = isGroup ? groupColumns(metric.id, task, en) : []
+  const colStats = cols.map(c => {
+    const first = scores[baseline][c.id]
+    const vals = baseRows.map(r => r.all[c.id] - (delta ? first : 0))
+    const best = Math.min(...vals)
+    // Robust 2nd-largest cap so extreme outliers (e.g. G1 pure-JSON calorie MSE) do not flatten valid bars
+    const sortedAbs = [...vals.map(Math.abs)].sort((a, b) => a - b)
+    const refMax = sortedAbs.length > 2 && sortedAbs.at(-1) > sortedAbs.at(-2) * 5
+      ? sortedAbs.at(-2)
+      : (sortedAbs.at(-1) || 1)
+    return { first, vals, best, cap: Math.max(refMax, 1e-6) }
+  })
+
+  // Single-metric bar data
+  const singleFirst = !isGroup ? scores[baseline][metric.id] : 0
+  const singleRows = !isGroup ? baseRows.map(r => ({ ...r, value: r.all[metric.id] - (delta ? singleFirst : 0) })) : []
+  const singleValues = singleRows.map(r => r.value)
+  const singleBest = !isGroup ? (metric.lower ? Math.min : Math.max)(...singleValues) : 0
+  const { ticks, span } = !isGroup ? scaleFor(singleValues, delta) : { ticks: [], span: 1 }
+  const Arrow = metric.lower ? ArrowDown : ArrowUp
+  const unit = delta && metric.unit === '%' ? (en ? 'pp' : '百分点') : metric.unit
+  const direction = metric.lower ? (en ? 'Lower is better' : '越低越好') : (en ? 'Higher is better' : '越高越好')
+  const caption = textMetrics.includes(metric.id) ? ' × 100' : ''
+  const quickPills = task === 1
+    ? [['f1', en ? 'F1' : '食材 F1'], ['pmae', en ? 'Total PMAE' : '总 PMAE'], ['all_mae', en ? 'All MAE' : '全部 MAE'], ['all_mse', en ? 'All MSE' : '全部 MSE']]
+    : task === 3
+      ? [['pmae', en ? 'Total PMAE' : '总 PMAE'], ['all_mae', en ? 'All MAE' : '全部 MAE'], ['all_mse', en ? 'All MSE' : '全部 MSE'], ['all_pmae', en ? 'Per-target PMAE' : '分项 PMAE']]
+      : null
+
   return <section className="res-panel" id="results" data-task={task} aria-labelledby="res-heading">
     <div className="wrap">
       <div className="res-head">
         <h2 id="res-heading">Model <em>performance</em></h2>
-        <a href={csvLink(rows, metrics)} download={current.id + '-scores.csv'} aria-label={(en ? 'Download results for ' : '下载实验结果 · ') + taskName}>
+        <a href={csvLink(baseRows, csvColumns(task))} download={current.id + '-scores.csv'} aria-label={(en ? 'Download results for ' : '下载实验结果 · ') + taskName}>
           <Download size={16} />{en ? 'Export CSV' : '导出 CSV'}
         </a>
       </div>
@@ -172,35 +235,74 @@ export default function Results({ en }) {
           </button>
         </div>
       </div>
+
+      {quickPills && <div className="res-quick" role="group" aria-label={en ? 'Metric view' : '快捷切换指标视图'}>
+        {quickPills.map(([id, label]) => <button key={id} aria-pressed={metric.id === id} onClick={() => setMetricId(id)}>{label}</button>)}
+      </div>}
+
       <div className="res-meta">
         <strong>{current.dataset}</strong><span>·</span>
         <span>{en ? current.n + ' test images' : '测试集 ' + current.n + ' 张'}</span>
+        <span>·</span>
+        <span>{metric.name}</span>
         <span className="res-direction"><Arrow size={14}/>{direction}{caption}</span>
       </div>
-      <div role="table" className="res-chart" aria-label={taskName + ' · ' + metric.name}>
-        <div className="res-row res-axis" role="row">
-          <span role="columnheader">{en ? 'Model' : '模型'}</span>
-          <span className="res-scale" aria-hidden="true">{ticks.map((tick, i) =>
-            <span key={i} style={{left:i * 25 + '%'}}>{tick}</span>)}</span>
-          <span role="columnheader">{delta ? 'Δ ' : ''}{metric.name}</span>
+
+      {isGroup ? (
+        <div className="res-matrix-wrap">
+          <table className="res-matrix" aria-label={taskName + ' · ' + metric.name}>
+            <thead>
+              <tr>
+                <th>{en ? 'Model' : '模型'}</th>
+                {cols.map(c => <th key={c.id}>{c.name}<small>{delta && c.unit === '%' ? (en ? 'pp' : '百分点') : c.unit}</small></th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {baseRows.map((row, ri) => <tr key={row.id}>
+                <th scope="row">
+                  <div className="res-label"><span>{badge(row.id)}</span>{row.name}</div>
+                </th>
+                {cols.map((c, ci) => {
+                  const st = colStats[ci]
+                  const val = st.vals[ri]
+                  const isBest = val === st.best
+                  const pct = Math.min(100, Math.abs(val) / st.cap * 100)
+                  return <td key={c.id} className={isBest ? 'res-cell-best' : ''}>
+                    <div className="res-cell-val">{fmtNum(val, c.digits, delta)}</div>
+                    <div className="res-cell-bar" aria-hidden="true"><i style={{width: pct + '%'}}/></div>
+                  </td>
+                })}
+              </tr>)}
+            </tbody>
+          </table>
         </div>
-        {rows.map(row => {
-          const width = Math.abs(row.value) * 100 / span
-          const bestRow = row.value === best
-          return <div role="row" className={'res-row res-entry' + (bestRow ? ' res-best' : '')} key={row.id}>
-            <div className="res-label" role="rowheader">
-              <span>{badge(row.id)}</span>{row.name}
-            </div>
-            <div className="res-track" aria-hidden="true">
-              {ticks.map((t,i) => <i key={i} style={{left:i * 25 + '%'}} className={t===0?'res-zero':''} />)}
-              <div className="res-valuebar" style={{width:width+'%',left:(delta ? 50 : 0) - (row.value < 0 ? width : 0)+'%'}} />
-            </div>
-            <div className="res-figure" role="cell">{format(row.value)}{unit && <small>{unit}</small>}</div>
+      ) : (
+        <div role="table" className="res-chart" aria-label={taskName + ' · ' + metric.name}>
+          <div className="res-row res-axis" role="row">
+            <span role="columnheader">{en ? 'Model' : '模型'}</span>
+            <span className="res-scale" aria-hidden="true">{ticks.map((tick, i) =>
+              <span key={i} style={{left:i * 25 + '%'}}>{tick}</span>)}</span>
+            <span role="columnheader">{delta ? 'Δ ' : ''}{metric.name}</span>
           </div>
-        })}
-      </div>
+          {singleRows.map(row => {
+            const width = Math.abs(row.value) * 100 / span
+            const bestRow = row.value === singleBest
+            return <div role="row" className={'res-row res-entry' + (bestRow ? ' res-best' : '')} key={row.id}>
+              <div className="res-label" role="rowheader">
+                <span>{badge(row.id)}</span>{row.name}
+              </div>
+              <div className="res-track" aria-hidden="true">
+                {ticks.map((t,i) => <i key={i} style={{left:i * 25 + '%'}} className={t===0?'res-zero':''} />)}
+                <div className="res-valuebar" style={{width:width+'%',left:(delta ? 50 : 0) - (row.value < 0 ? width : 0)+'%'}} />
+              </div>
+              <div className="res-figure" role="cell">{fmtNum(row.value, metric.digits, delta)}{unit && <small>{unit}</small>}</div>
+            </div>
+          })}
+        </div>
+      )}
+
       <div className="res-foot">
-        <span className="res-key"><i/>{en ? 'Best on this metric' : '该指标最优'}</span>
+        <span className="res-key"><i/>{isGroup ? (en ? 'Best in each column' : '每列该项最优') : (en ? 'Best on this metric' : '该指标最优')}</span>
         <p><Info size={15} />{current.note[lang]}</p>
       </div>
     </div>

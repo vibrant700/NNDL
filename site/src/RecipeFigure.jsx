@@ -4,104 +4,110 @@ import {Figure,Panel,Box,OpNode,Line,Txt,Photo,Tokens} from './FigureKit.jsx'
 function VitStage({en,photo}){
  const t=(a,b)=>en?b:a
  return <>
-  <Panel x={6} y={6} w={362} h={344} tone="blue" title={t('①  冻结 ViT-B/16 视觉特征','①  Frozen ViT-B/16 features')} badge="196 × 768"/>
-  <Panel x={384} y={6} w={394} h={344} tone="red" title={t('②  第 1 组：纯 JSON 字符生成','②  Group 1: Pure JSON tokens')} badge="F1 0.0776"/>
-  <Panel x={794} y={6} w={400} h={344} tone="teal" title={t('③  第 2 组：双回归头解耦','③  Group 2: Dual regression heads')} badge="F1 0.3216"/>
+  {/* Left frozen ViT cleanly forks horizontally into Top Track (Group 1) and Bottom Track (Group 2) — ZERO crossing! */}
+  <Panel x={6} y={6} w={336} h={358} title={t('①  冻结 ViT-B/16 特征','①  Frozen ViT-B/16')} badge="196 × 768"/>
+  <Panel x={360} y={6} w={834} h={172} title={t('②  第 1 组：纯 JSON 自回归生成（无回归头解耦）','②  Group 1: Pure JSON autoregressive tokens')} badge="F1 0.0776"/>
+  <Panel x={360} y={192} w={834} h={172} title={t('③  第 2 组：名称生成 + 双回归头首次解耦','③  Group 2: Constrained names + dual regression heads')} badge="F1 0.3216"/>
 
-  <Photo x={24} y={76} w={110} h={86} src={photo} label="Nutrition5k RGB"/>
-  <Line d="M134 119 H162" tone="blue"/>
-  <Box x={162} y={72} w={188} h={94} tone="blue" title="ViT-B / 16 (冻结)" sub={t('沿用任务一主干 · 196 Patch','From Task 1 · 196 patches')}
+  <Photo x={24} y={64} w={106} h={84} src={photo} label="RGB"/>
+  <Line d="M130 106 H156" tone="blue"/>
+  <Box x={156} y={60} w={168} h={92} tone="blue" title="ViT-B / 16 (冻结)" sub={t('沿用任务一 196 Patch','Frozen 196 patches')}
    info={t('任务二早期探索直接沿用任务一的冻结 ViT-B/16 特征与轻量级自建 Transformer 解码器（无预训练语言先验）。','Early Task 2 baselines reuse Task 1’s frozen ViT-B/16 features with a small from-scratch Transformer decoder.')}/>
-  <Line d="M256 166 V206" tone="blue"/>
-  <Box x={24} y={206} w={326} h={118} tone="gray" title={t('小词表从头训解码器的共性瓶颈','Shared bottleneck of small scratch decoder')} sub={t('缺乏食物先验与语义对齐能力','Lacks pretrained culinary language prior')}
-   info={t('在 2,338 张小规模多食材数据集上从头学英语食物名与 JSON 语法，容易产生拼写失真（如 "brussspels"）与漏检。','Training a small language decoder from scratch on 2,338 dishes suffers from spelling drift and low ingredient recall.')}/>
+  <Box x={24} y={208} w={300} h={134} tone="gray" size={13.5} title={t('小词表从头训解码器的共性局限','Small scratch decoder limitation')} sub={t('在 2,338 张多食材图上缺乏食物语义先验','Lacks pretrained culinary language prior')}
+   info={t('从零训练小解码器容易产生拼写失真与漏检，但第 1→2 组证明了连续回归头解耦是决定性第一步。','Small decoders trained from scratch struggle with food vocabulary, yet G1→G2 proves continuous head decoupling is critical.')}/>
 
-  <Line d="M350 119 H406" tone="red"/>
-  <Box x={406} y={64} w={348} h={74} tone="orange" title={t('轻量化 Transformer 解码器','Small Transformer decoder')} sub={t('逐字符生成完整 JSON 名称与数字','Spells both names & floats via LM head')}/>
-  <Line d="M580 138 V172" tone="red"/>
-  <Tokens x={406} y={172} w={348} h={32} n={5} labels={['"name"','"weight"','"120"','"cal"','...']} tone="red"/>
-  <Line d="M580 204 V238" tone="red"/>
-  <Box x={406} y={238} w={348} h={90} tone="red" title={t('第 1 组瓶颈：数值离散化失控','Group 1 failure: numeric hallucination')} sub={t('食材 F1 0.0776 · 整盘总重 MAE 150.1 g','F1 0.0776 · Dish mass MAE 150.1 g')}
-   info={t('交叉熵无法感知数字大小，单字符偏差会导致热量预测出现极端异常值（热量 MAE 4435.9 kcal）。','Discrete cross-entropy has no numeric scale sense, causing catastrophic calorie outliers (4435.9 kcal MAE).')}/>
+  {/* Clean fork in gap x=348 */}
+  <Line d="M324 106 H380" tone="blue"/>
+  <Line d="M348 106 V282 H380" tone="blue"/>
 
-  <Line d="M350 264 H372 V48 H816 V98" tone="teal" dashed/>
-  <Box x={816} y={64} w={354} h={72} tone="teal" title={t('名称生成与数值回归首次解耦','First symbolic-numeric decoupling')} sub={t('解码器仅输出名称 · 隐藏态接连续回归头','LM emits names only; continuous MLP heads')}/>
-  <Line d="M993 136 V168" tone="teal"/>
-  <Box x={816} y={168} w={170} h={64} tone="orange" size={13.5} title={t('单品克数头','Item weight head')} sub="End-quote hᵢ → g"/>
-  <Box x={1000} y={168} w={170} h={64} tone="orange" size={13.5} title={t('整盘总量头','Plate total head')} sub="h_prompt → ℝ⁵"/>
-  <Line d="M901 232 V256" tone="teal"/>
-  <Line d="M1085 232 V256" tone="teal"/>
-  <Box x={816} y={256} w={354} h={72} tone="navy" title={t('第 2 组跃升：解耦架构验证成立','Group 2 breakthrough: decoupling works')} sub={t('F1 0.0776 → 0.3216 · 总重 MAE 150 → 39.8 g','F1 0.3216 · Mass MAE 150 → 39.8 g')}/>
+  {/* Top Track: Group 1 */}
+  <Box x={380} y={64} w={218} h={88} tone="orange" title={t('轻量 Transformer 解码器','Small Transformer')} sub={t('逐字符拼写名称与浮点数','Spells names & floats via CE')}/>
+  <Line d="M598 108 H624" tone="gray"/>
+  <Tokens x={624} y={90} w={224} h={36} n={4} labels={['"name"','"120"','"cal"','...']} tone="gray"/>
+  <Line d="M848 108 H874" tone="red"/>
+  <Box x={874} y={64} w={302} h={88} tone="red" title={t('第 1 组瓶颈：数值离散崩溃','Group 1: numeric blow-up')} sub={t('F1 0.0776 · 总重 MAE 150.1 g','F1 0.0776 · Mass MAE 150.1 g')}
+   info={t('交叉熵无法感知数字大小，单字符偏差导致热量预测极端发散（热量 MAE 4435.9 kcal）。','Discrete cross-entropy has no Euclidean magnitude scale, causing severe calorie outliers (4435.9 kcal MAE).')}/>
 
-  <Box x={6} y={364} w={1188} h={42} tone="gray" size={13.5} title={t('第 1–2 组结论：双回归头彻底根治了离散拼数字的数值崩溃，但小规模 ViT+Transformer 的识别上限 (F1 0.32) 仍需多模态大模型突破','Groups 1–2 takeaway: dual regression heads eliminate numeric blow-up (150 → 39.8 g), motivating pretrained Qwen2.5-VL-3B')}/>
+  {/* Bottom Track: Group 2 */}
+  <Box x={380} y={240} w={218} h={88} tone="orange" title={t('解耦解码器（只生成名称）','Decoupled LM (Names only)')} sub={t('隐状态分流至两个连续 MLP 头','Hidden states routed to MLP heads')}/>
+  <Line d="M598 284 H624" tone="orange"/>
+  <Box x={624} y={232} w={224} h={46} tone="orange" size={13.5} title={t('单品克数头：hᵢ → wᵢ (g)','Item head: hᵢ → wᵢ (g)')}/>
+  <Box x={624} y={290} w={224} h={46} tone="orange" size={13.5} title={t('整盘总量头：h_prompt → ℝ⁵','Plate head: h_prompt → ℝ⁵')}/>
+  <Line d="M848 255 H861 V284 H874" tone="orange"/>
+  <Line d="M848 313 H861 V284" tone="orange" arrow={false}/>
+  <Box x={874} y={240} w={302} h={88} tone="navy" title={t('第 2 组跃升：解耦架构成立','Group 2: decoupling works')} sub={t('F1 0.3216 · 总重 MAE 39.8 g','F1 0.3216 · Mass MAE 39.8 g')}/>
+
+  <Box x={6} y={376} w={1188} h={42} tone="gray" size={13.5} title={t('第 1–2 组结论：双回归头彻底根治离散拼数字崩溃 (150.1 → 39.8 g)，但小解码器识别上限 (F1 0.32) 促使升级 Qwen2.5-VL-3B','Groups 1–2 takeaway: dual regression heads eliminate numeric blow-up (150.1 → 39.8 g), motivating pretrained Qwen2.5-VL-3B')}/>
  </>
 }
 
 function QwenEarly({en,photo}){
  const t=(a,b)=>en?b:a
  const cards=[
-  ['3','red',t('第 3 组 · Qwen-3B 零样本','G3 · Qwen-3B Zero-Shot'),t('不微调直接 Prompt 输出 JSON','Zero-shot JSON prompting'),'F1 0.1749 · 整盘 MAE 100.5 g',t('具备常见食物词汇能力（100% 合法 JSON），但完全不熟悉 Nutrition5k 标尺与细粒度菜品命名体系。','Valid JSON out of the box, yet uncalibrated for Nutrition5k naming and portion scales (dish MAE 100.5 g).')],
-  ['4','orange',t('第 4 组 · QLoRA 纯 JSON','G4 · QLoRA Pure JSON'),t('4-bit QLoRA 微调 · 无回归头','4-bit QLoRA · Digit tokens'),'F1 0.4806 · 整盘 MAE 57.5 g',t('语言微调大幅拉升食材识别 F1 至 0.4806，但仍让语言头逐字拼浮点数，整盘 MAE 高达 57.54 g、热量 MAE 84.45 kcal。','QLoRA pushes ingredient F1 to 0.4806, yet spelling floats via token CE leaves dish MAE high at 57.54 g.')],
-  ['5','gray',t('第 5 组 · 冻结主干 + 双回归头','G5 · Frozen LLM + Dual Heads'),t('不微调 Qwen · 只训两个回归头','Freeze Qwen · Train heads only'),'F1 0.2108 · 整盘 MAE 61.5 g',t('证明仅挂外部回归头而冻结语言主干远远不够：上游识别不准导致单品克数对齐崩溃（F1 仅 0.2108）。','Proves regression heads alone cannot compensate for a frozen unadapted backbone (F1 0.2108).')],
-  ['6','teal',t('第 6 组 · QLoRA + 双回归头','G6 · QLoRA + Dual Heads'),t('语言微调与连续回归联合训练','Joint QLoRA + dual regression'),'F1 0.5166 · 单品 MAE 16.47 g',t('将第 4 组的 QLoRA 识别力与第 2 组的双回归头合二为一：F1 突破 0.5166，整盘总重 MAE 压低至 34.13 g、单品 MAE 16.47 g！','Combines QLoRA recognition with continuous dual heads: F1 jumps to 0.5166, dish MAE drops to 34.13 g, item MAE 16.47 g!')]
+  ['3','red',t('第 3 组 · Qwen-3B 零样本','G3 · Qwen-3B Zero-Shot'),t('不微调直接 Prompt 输出 JSON','Zero-shot JSON prompting'),'F1 0.1749 · 总重 MAE 100.5 g',t('具备基础食物词汇（100% 合法 JSON），但未校准 Nutrition5k 菜品命名与克重标尺。','Valid JSON out of the box, yet uncalibrated for Nutrition5k naming and portion scales (dish MAE 100.5 g).')],
+  ['4','orange',t('第 4 组 · QLoRA 纯 JSON','G4 · QLoRA Pure JSON'),t('4-bit QLoRA 微调 · 无回归头','4-bit QLoRA · Digit tokens'),'F1 0.4806 · 总重 MAE 57.5 g',t('语言微调将食材 F1 拉升至 0.4806，但仍靠字符拼浮点数，整盘 MAE 仍高达 57.54 g。','QLoRA lifts ingredient F1 to 0.4806, yet spelling floats via token CE leaves dish MAE high at 57.54 g.')],
+  ['5','blue',t('第 5 组 · 冻结主干 + 双头','G5 · Frozen LLM + Dual Heads'),t('冻结 Qwen · 仅训双回归头','Freeze Qwen · Heads only'),'F1 0.2108 · 总重 MAE 61.5 g',t('仅挂外部回归头而不微调语言主干远远不够：上游名称漏检导致单品对齐失效（F1 0.2108）。','Proves regression heads alone cannot compensate for a frozen unadapted backbone (F1 0.2108).')],
+  ['6','navy',t('第 6 组 · QLoRA + 双回归头','G6 · QLoRA + Dual Heads'),t('语言微调与连续回归联合训练','Joint QLoRA + dual heads'),'F1 0.5166 · 单品 MAE 16.47 g',t('融合 QLoRA 识别力与双回归头连续估重：F1 突破 0.5166，整盘总重 MAE 压低至 34.13 g、单品 MAE 16.47 g。','Combines QLoRA recognition with continuous dual heads: F1 jumps to 0.5166, dish MAE drops to 34.13 g, item MAE 16.47 g.')]
  ]
  return <>
-  <Panel x={6} y={6} w={1188} h={352} tone="blue" title={t('任务二期中演进 · 第 3–6 组 Qwen2.5-VL-3B 架构消融（纯 RGB，未加深度）','Task 2 midterm ablation · Groups 3–6 Qwen2.5-VL-3B evolution (pure RGB)')} badge="2×2 Controlled Matrix"/>
-  <Photo x={24} y={54} w={104} h={82} src={photo} label="RGB"/>
-  <Box x={146} y={54} w={1030} h={82} tone="blue" title="Qwen2.5-VL-3B-Instruct 共享多模态基座（32 层 ViT 冻结 + 36 层语言解码器）" sub={t('严格按「是否 QLoRA 微调」×「纯 JSON 生成 vs 双回归头解耦」构建第 3–6 组 2×2 对照矩阵','Strict 2×2 ablation: (Zero-shot/Frozen vs. 4-bit QLoRA) × (Pure JSON digits vs. Dual regression heads)')}/>
+  <Panel x={6} y={6} w={1188} h={362} title={t('任务二期中演进 · 第 3–6 组 Qwen2.5-VL-3B 架构消融（纯 RGB，未加深度）','Task 2 midterm ablation · Groups 3–6 Qwen2.5-VL-3B (pure RGB)')} badge="2×2 Controlled Matrix"/>
+  <Photo x={24} y={50} w={100} h={78} src={photo}/>
+  <Box x={142} y={50} w={1034} h={78} tone="blue" title="Qwen2.5-VL-3B-Instruct 共享多模态基座（32 层 ViT 冻结 + 36 层语言解码器）" sub={t('严格按「是否 QLoRA 微调」×「纯 JSON 生成 vs 双回归头解耦」构建第 3–6 组 2×2 对照矩阵','Strict 2×2 ablation: (Zero-shot/Frozen vs. 4-bit QLoRA) × (Pure JSON digits vs. Dual regression heads)')}/>
   {cards.map(([id,tone,title,sub,score,info],i)=>{
    const x=24+i*292
    return <React.Fragment key={id}>
-    <Line d={`M${x+138} 136 V164`} tone={tone}/>
-    <Box x={x} y={164} w={276} h={174} tone={tone} title="" info={info}>
-     <Txt x={x+138} y={192} bold size={14.5} tone={tone}>{title}</Txt>
-     <Txt x={x+138} y={222} size={12.5} tone={tone}>{sub}</Txt>
-     <rect x={x+18} y={248} width={240} height={68} rx={7} fill="var(--paper)" stroke={'var(--fig-'+tone+'-line)'}/>
-     <Txt x={x+138} y={272} bold size={13} tone={tone}>{score}</Txt>
-     <Txt x={x+138} y={298} size={12} tone="gray">{i===3?t('纯 RGB 最优 · 进入第 7 组加深度','Best pure RGB → add depth in G7'):t('点选查看消融结论','Click for ablation note')}</Txt>
+    <Line d={`M${x+138} 128 V174`} tone={tone==='navy'?'orange':tone}/>
+    <Box x={x} y={174} w={276} h={176} tone={tone} title="" info={info}>
+     <Txt x={x+138} y={202} bold size={14.5} tone={tone}>{title}</Txt>
+     <Txt x={x+138} y={230} size={12.5} tone={tone}>{sub}</Txt>
+     <rect x={x+18} y={256} width={240} height={74} rx={7} fill="var(--paper)" stroke={'var(--fig-'+(tone==='navy'?'blue':tone)+'-line)'}/>
+     <Txt x={x+138} y={282} bold size={13} tone={tone==='navy'?'blue':tone}>{score}</Txt>
+     <Txt x={x+138} y={310} size={12} tone="gray">{i===3?t('纯 RGB 最优 · 下步加入深度','Best pure RGB → add depth in G7'):t('点选查看消融分析','Click for ablation note')}</Txt>
     </Box>
    </React.Fragment>
   })}
-  <Box x={6} y={372} w={1188} h={42} tone="gray" size={13.5} title={t('2×2 消融结论：QLoRA 解决“认得准”(F1 0.17→0.52)，双回归头解决“估得稳”(总重 MAE 57.5→34.1 g)，第 7/8 组进一步引入单目深度','2×2 ablation takeaway: QLoRA drives recognition (F1 0.17→0.52) and dual heads stabilize mass (57.5→34.1 g); G7/G8 next add depth')}/>
+  <Box x={6} y={380} w={1188} h={42} tone="gray" size={13.5} title={t('2×2 消融结论：QLoRA 解决“认得准” (F1 0.17→0.52)，双回归头解决“估得稳” (总重 MAE 57.5→34.1 g)，第 7/8 组进一步引入单目深度','2×2 ablation takeaway: QLoRA drives recognition (F1 0.17→0.52) and dual heads stabilize mass (57.5→34.1 g); G7/G8 next add depth')}/>
  </>
 }
 
 function DualHead({en,photo,bf16}){
  const t=(a,b)=>en?b:a
  return <>
-  <Panel x={6} y={6} w={374} h={434} tone="blue" title={t('①  视觉·深度编码与序列拼接','①  Vision, depth & sequence concat')} badge="M-RoPE"/>
-  <Panel x={394} y={6} w={410} h={434} tone={bf16?'teal':'orange'} title={bf16?t('②  解码器与 BF16 LoRA (第 8 组)','②  Decoder & BF16 LoRA (Group 8)'):t('②  解码器与 4-bit QLoRA (第 7 组)','②  Decoder & 4-bit QLoRA (Group 7)')} badge="×36 Layers"/>
-  <Panel x={818} y={6} w={376} h={434} tone="blue" title={t('③  名称生成与双回归头解耦','③  Constrained names & dual heads')} badge="100% Schema"/>
+  <Panel x={6} y={6} w={374} h={434} title={t('①  视觉·深度编码与序列拼接','①  Vision, depth & sequence concat')} badge="M-RoPE"/>
+  <Panel x={394} y={6} w={410} h={434} title={bf16?t('②  解码器与 BF16 LoRA (第 8 组)','②  Decoder & BF16 LoRA (Group 8)'):t('②  解码器与 4-bit QLoRA (第 7 组)','②  Decoder & 4-bit QLoRA (Group 7)')} badge="×36 Layers"/>
+  <Panel x={818} y={6} w={376} h={434} title={t('③  名称生成与双回归头解耦','③  Constrained names & dual heads')} badge="100% Schema"/>
 
-  <Photo x={22} y={48} w={92} h={74} src={photo}/>
-  <Txt x={68} y={136} size={12.5} bold tone="gray">{t('食物图像','Food RGB')}</Txt>
-  <Line d="M114 85 H136" tone="blue"/>
-  <Box x={136} y={48} w={118} h={74} tone="blue" size={14.5} title={t('ViT 视觉编码器','ViT encoder')} sub={t('32 层 · 冻结','32L · Frozen')}
+  {/* Panel 1: Top row Photo -> ViT -> Visual Merger, cleanly dropping down LEFT empty column x=76 to Concat(Visual V) */}
+  <Photo x={22} y={46} w={88} h={68} src={photo}/>
+  <Line d="M110 80 H130" tone="blue"/>
+  <Box x={130} y={46} w={116} h={68} tone="blue" size={14} title={t('ViT 视觉编码','ViT encoder')} sub={t('32 层 · 冻结','32L · Frozen')}
    info={t('Qwen2.5-VL 视觉主干（32 层，hidden=1280，patch=14），在任务二第 7、8 组中全程冻结以严格控制语言量化变量。','32-layer Qwen2.5-VL vision backbone (hidden 1280, patch 14), kept frozen in Groups 7 & 8 for a strict quantization control.')}/>
-  <Line d="M254 85 H274" tone="blue"/>
-  <Box x={274} y={48} w={92} h={74} tone="blue" size={13.5} title="Visual Merger" sub={t('2×2→2048·冻结','2×2→2048')}
+  <Line d="M246 80 H266" tone="blue"/>
+  <Box x={266} y={46} w={100} h={68} tone="blue" size={13.5} title="Visual Merger" sub={t('2×2→2048·冻结','2×2→2048')}
    info={t('将相邻 2×2 视觉 Patch 合并映射至语言隐藏维度 2048，固定输入像素预算 384×28×28。','Merges 2×2 spatial patches into 2048-D visual tokens at fixed 384×28×28 pixel budget.')}/>
 
-  <Box x={22} y={156} w={132} h={58} tone="purple" size={13.5} title={t('文本 Embedding','Text Embedding')} sub={t('词表冻结 (151,936)','Frozen vocab')}
+  {/* Clean non-crossing channels: Visual Merger drops via y=130 -> x=76 -> y=232; Text & Depth sit right of x=122 */}
+  <Line d="M316 114 V130 H76 V232" tone="blue"/>
+  <Box x={122} y={146} w={112} h={60} tone="gray" size={13} title={t('文本 Embedding','Text Embed')} sub={t('词表冻结','Frozen vocab')}
    info={t('词嵌入层映射系统指令与食材名称 token，权重冻结。','Frozen token embedding lookup for system prompt and generated ingredient names.')}/>
-  <Box x={170} y={156} w={196} h={58} tone="orange" size={13.5} title="DepthAdapter (Conv×2)" sub={t('V2 相对深度 64² → 2048','Relative depth → 2048')}
+  <Box x={246} y={146} w={122} h={60} tone="orange" size={12.5} title="DepthAdapter" sub={t('相对深度→2048','Rel depth→2048')}
    info={t('冻结 Depth Anything V2 Small 提取逐图 [p2,p98] 相对深度图，经两层可训练卷积与自适应池化投影为 2048 维条件向量，注入提示词末位。','Frozen Depth Anything V2 Small [p2,p98] depth map projected by a trainable 2-conv DepthAdapter into the final prompt token.')}/>
-  <Line d="M320 122 V146 H100 V232" tone="blue"/>
-  <Line d="M88 214 V232" tone="purple"/>
-  <Line d="M268 214 V232" tone="orange"/>
+  <Line d="M178 206 V232" tone="gray"/>
+  <Line d="M307 206 V232" tone="orange"/>
 
-  <Panel x={20} y={232} w={346} h={194} tone="blue" title={t('序列维拼接 Concat','Sequence Concat')}/>
-  <Tokens x={32} y={272} w={134} h={30} n={4} labels={['v₁','v₂','…','vₘ']} tone="blue"/>
-  <Txt x={175} y={287} bold size={15} tone="gray">||</Txt>
-  <Tokens x={186} y={272} w={104} h={30} n={3} labels={['p₁','…','pₖ+d']} tone="purple"/>
+  <Panel x={20} y={232} w={348} h={194} title={t('序列维拼接 Concat','Sequence Concat')}/>
+  <Tokens x={32} y={272} w={132} h={30} n={4} labels={['v₁','v₂','…','vₘ']} tone="blue"/>
+  <Txt x={173} y={287} bold size={15} tone="gray">||</Txt>
+  <Tokens x={184} y={272} w={106} h={30} n={3} labels={['p₁','…','pₖ+d']} tone="gray"/>
   <Tokens x={296} y={272} w={58} h={30} n={1} labels={['t₁..tₙ']} tone="orange"/>
-  <Txt x={99} y={316} size={12} tone="blue">{t('视觉 Token','Visual V')}</Txt>
-  <Txt x={268} y={316} size={12} tone="purple">{t('提示词 + 深度 + 名称','Prompt + Depth + Names')}</Txt>
+  <Txt x={98} y={316} size={12} tone="blue">{t('视觉 Token','Visual V')}</Txt>
+  <Txt x={268} y={316} size={12} tone="gray">{t('提示词 + 深度 + 名称','Prompt + Depth + Names')}</Txt>
   <Box x={32} y={334} w={322} h={40} tone="gray" size={13} title="X = Concat(V, T)   ·   3D M-RoPE → Q / K"
    info={t('多模态旋转位置编码（M-RoPE）保留原图二维空间坐标与文本一维序列索引；自定义 inputs_embeds 推理时显式对齐 rope_deltas。','3D Multimodal RoPE preserves 2D spatial grid coordinates for visual tokens and 1D positions for text tokens.')}/>
-  <Txt x={193} y={398} size={12.5} tone="gray">{t('提示词固定要求按估计重量降序输出唯一英文食材名','Prompt enforces unique lowercase names in descending mass')}</Txt>
+  <Txt x={193} y={398} size={12.5} tone="gray">{t('提示词约束按估计重量降序输出唯一英文食材名','Prompt enforces unique lowercase names in descending mass')}</Txt>
 
-  <Panel x={408} y={46} w={382} h={144} tone="orange" dashed title={bf16?t('BF16 LoRA 线性层（无量化损精度）','BF16 LoRA linear layer (full precision)'):t('4-bit QLoRA 线性层（双重量化省显存）','4-bit QLoRA linear layer (NF4 quantized)')}/>
+  {/* Panel 2: LoRA / QLoRA Callout + 36-layer stack */}
+  <Panel x={408} y={46} w={382} h={144} dashed title={bf16?t('BF16 LoRA 线性层（无量化损精度）','BF16 LoRA linear layer (full precision)'):t('4-bit QLoRA 线性层（双重量化省显存）','4-bit QLoRA linear layer (NF4 quantized)')}/>
   <Box x={420} y={100} w={42} h={38} tone="gray" size={14} title="x"/>
   <Line d="M462 112 L494 86" tone="blue"/>
   <Line d="M462 126 L494 152" tone="orange"/>
@@ -120,8 +126,8 @@ function DualHead({en,photo,bf16}){
   <Line d="M728 119 H742" tone="gray"/>
   <Box x={742} y={100} w={38} h={38} tone="gray" size={14} title="h'"/>
 
-  <Panel x={408} y={202} w={382} h={224} tone="gray" title={t('解码器单层结构 (×36 层)','Decoder layer stack (×36 layers)')}/>
-  <Line d="M366 354 H398 V250 H422" tone="gray"/>
+  <Panel x={408} y={202} w={382} h={224} title={t('解码器单层结构 (×36 层)','Decoder layer stack (×36 layers)')}/>
+  <Line d="M368 354 H387 V250 H422" tone="gray"/>
   <Box x={422} y={236} w={236} h={28} tone="gray" size={12.5} title="RMSNorm"/>
   <Line d="M540 264 V276" tone="gray" arrow={false}/>
   <Box x={422} y={276} w={236} h={42} tone="blue" size={14} title={t('因果自注意力 (GQA 16Q / 2KV)','Causal Self-Attention (GQA)')}
@@ -136,9 +142,10 @@ function DualHead({en,photo,bf16}){
   <Line d="M674 374 H658" tone="orange"/>
   <Box x={422} y={396} w={356} h={24} tone="navy" size={12.5} title={t('输出隐状态  H ∈ ℝ^{(M+L)×2048}','Last hidden states  H ∈ ℝ^{(M+L)×2048}')}/>
 
-  <Line d="M778 408 H804 V80 H834" tone="gray"/>
-  <Line d="M804 196 H834" tone="gray"/>
-  <Line d="M804 320 H834" tone="gray"/>
+  {/* Clean centered gap rail x=811 between Panel 2 (804) and Panel 3 (818) */}
+  <Line d="M778 408 H811 V79 H834" tone="gray"/>
+  <Line d="M811 200 H834" tone="gray"/>
+  <Line d="M811 331 H834" tone="gray"/>
 
   <Box x={834} y={50} w={154} h={58} tone="blue" size={13.5} title={t('h_prompt 提示词末位','h_prompt (prefix end)')} sub={t('生成名称前读取','Read before names')}
    info={t('取生成任何食材名称之前的最后一个提示词位置隐状态（已融合视觉与 DepthAdapter 特征），避免名称错误直接污染整盘预测。','Extracts hidden state at the final prompt position prior to name generation.')}/>
@@ -146,14 +153,14 @@ function DualHead({en,photo,bf16}){
   <Box x={1014} y={50} w={166} h={58} tone="orange" size={13.5} title={t('整盘回归头 MLP','Global PositiveHead')} sub={t('Softplus 输出 5 项总量','Outputs 5 plate totals')}
    info={t('两层 MLP + Softplus 非负激活（按训练集均值与标准差初始化偏置），直接输出连续的整盘总重、热量与三大营养素。','2-layer MLP with Softplus activation scaled by training statistics, directly regressing the 5 plate totals.')}/>
   <Line d="M1097 108 V126" tone="orange"/>
-  <Box x={974} y={126} w={206} h={42} tone="teal" size={12.5} title={t('总重量 · 热量 · 蛋白质 · 脂肪 · 碳水','Mass · kcal · Protein · Fat · Carbs')}/>
+  <Box x={974} y={126} w={206} h={42} tone="gray" size={12.5} title={t('总重量 · 热量 · 蛋白质 · 脂肪 · 碳水','Mass · kcal · Protein · Fat · Carbs')}/>
 
-  <Box x={834} y={174} w={162} h={52} tone="blue" size={13.5} title={t('LM Head 词表解码','LM Head (Frozen)')} sub="Beam-5 + JSON Schema"
+  <Box x={834} y={174} w={162} h={52} tone="teal" size={13.5} title={t('LM Head 语法解码','LM Head (Schema)')} sub="Beam-5 + JSON Schema"
    info={t('使用 lm-format-enforcer 前缀状态机严格约束生成合法的 {"items":["name1","name2"]} JSON，不让语言头直接猜数字，Schema 通过率 100%。','Constrained by lm-format-enforcer to emit valid {"items":[...]} JSON names only (100% schema validity).')}/>
-  <Txt x={1092} y={200} size={12.5} bold tone="teal">{t('语法前缀强制 100% 合法','Prefix-enforced JSON')}</Txt>
-  <Line d="M915 226 V246" tone="blue"/>
+  <Txt x={1088} y={200} size={12.5} bold tone="teal">{t('语法前缀强制 100% 合法','Prefix-enforced JSON')}</Txt>
+  <Line d="M915 226 V246" tone="teal"/>
   <Box x={834} y={246} w={346} h={42} tone="gray" size={13} title='{"items": ["eggs", "broccoli", "bacon"]}'/>
-  <Line d="M912 288 V304" tone="blue"/>
+  <Line d="M915 288 V304" tone="gray"/>
 
   <Box x={834} y={304} w={164} h={54} tone="blue" size={13} title={t('名称末尾引号隐状态','End-quote hidden hᵢ')} sub="h₁, h₂, … ∈ ℝ²⁰⁴⁸"
    info={t('利用 Fast Tokenizer offset_mapping 精确定位每个生成食材名称结束引号处的隐状态 hᵢ，对齐该食材的上下文语义与视觉注意力。','Uses fast-tokenizer character offsets to locate the exact closing-quote hidden state hᵢ for each predicted ingredient.')}/>
@@ -162,7 +169,7 @@ function DualHead({en,photo,bf16}){
    info={t('所有食材共享同一个 PositiveHead MLP，对每个 hᵢ 独立回归对应克数 wᵢ (g)，相比字符生成大幅降低单品估重误差。','Shared PositiveHead MLP regresses each ingredient mass wᵢ (g) continuously from its hidden state hᵢ.')}/>
 
   <Line d="M1099 358 V384" tone="orange"/>
-  <Line d="M1180 147 H1188 V404 H1180" tone="teal"/>
+  <Line d="M1180 147 H1188 V406 H1180" tone="gray"/>
   <Box x={834} y={384} w={346} h={44} tone="navy" size={13.5} title={t('组装完整结构化 JSON：食材名称 + 逐项克数 + 五项总量','Assemble complete JSON: items[{name, weight_g}] + 5 plate totals')}/>
 
   <Box x={6} y={452} w={1188} h={42} tone="gray" size={13.5}
@@ -191,8 +198,8 @@ export default function RecipeFigure({en,initialMode=2}){
  return <Figure {...{en,mode}} onMode={setMode}
   modes={[t('第 1–2 组 · ViT 基线','G1–2 · ViT'),t('第 3–6 组 · Qwen 演进','G3–6 · Qwen 2×2'),t('第 7 组 · 4-bit QLoRA','G7 · QLoRA+Depth'),t('第 8 组 · BF16 LoRA','G8 · BF16+Depth')]}
   title={titles[mode][0]} subtitle={titles[mode][1]} delta={deltas[mode]}
-  height={mode<2?420:504}
-  legend={[['blue',t('冻结权重','Frozen weights')],['orange',t('可训练参数 (LoRA/回归头)','Trainable (LoRA/Heads)')],['teal',t('解耦 / 全精度对比','Decoupled / BF16')],['red',t('纯 JSON 数值瓶颈','Pure JSON bottleneck')]]}
+  height={mode===0?426:mode===1?430:504}
+  legend={[['blue',t('冻结主干权重','Frozen weights')],['orange',t('可训练参数 (LoRA/回归头)','Trainable (LoRA/Heads)')],['teal',t('语法约束 / BF16 精度','Schema / BF16')],['gray',t('序列与数据流','Data & tokens')],['red',t('纯 JSON 数值瓶颈','Pure JSON failure')]]}
   intro={t('切换上方四个阶段可完整回看任务二第 1–8 组从 ViT 到 Qwen2.5-VL-3B 双回归头的全部演进；点击右上角“并排对比”可同屏比较第 7 组与第 8 组。','Switch across the 4 tabs to trace all 8 Task 2 groups (G1–G8); toggle Compare for side-by-side Group 7 vs. Group 8.')}>
   {mode===0?<VitStage en={en} photo={photo}/>:mode===1?<QwenEarly en={en} photo={photo}/>:<DualHead en={en} photo={photo} bf16={mode===3}/>}
  </Figure>
