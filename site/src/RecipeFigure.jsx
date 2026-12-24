@@ -92,16 +92,13 @@ function DualHead({en,photo,bf16}){
   <Line d="M178 208 V236" tone="gray"/>
   <Line d="M307 208 V236" tone="orange"/>
 
-  <Panel x={20} y={236} w={348} h={204} title={t('序列维拼接 Concat','Sequence Concat')}/>
-  <Tokens x={32} y={282} w={132} h={30} n={4} labels={['v₁','v₂','…','vₘ']} tone="blue"/>
-  <Txt x={173} y={297} bold size={15} tone="gray">||</Txt>
-  <Tokens x={184} y={282} w={106} h={30} n={3} labels={['p₁','…','pₖ+d']} tone="gray"/>
-  <Tokens x={296} y={282} w={58} h={30} n={1} labels={['t₁..tₙ']} tone="orange"/>
-  <Txt x={98} y={328} size={12} tone="blue">{t('视觉 Token','Visual V')}</Txt>
-  <Txt x={268} y={328} size={12} tone="gray">{t('提示词 + 深度 + 名称','Prompt + Depth + Names')}</Txt>
-  <Box x={32} y={346} w={322} h={40} tone="gray" size={13} title="X = Concat(V, T)   ·   3D M-RoPE → Q / K"
+  <Panel x={20} y={236} w={348} h={194} title={t('序列维拼接 Concat','Sequence Concat')}/>
+  <Tokens x={32} y={284} w={132} h={30} n={4} labels={['v_{1}','v_{2}','…','v_{m}']} tone="blue"/>
+  <Txt x={173} y={299} bold size={15} tone="gray">||</Txt>
+  <Tokens x={184} y={284} w={106} h={30} n={3} labels={['p_{1}','…','p_{k}+d']} tone="gray"/>
+  <Tokens x={296} y={284} w={58} h={30} n={1} labels={['t_{1..n}']} tone="orange"/>
+  <Box x={32} y={340} w={322} h={44} tone="gray" size={13} title="X = Concat(V, T)  ·  3D M-RoPE"
    info={t('多模态旋转位置编码（M-RoPE）保留原图二维空间坐标与文本一维序列索引；自定义 inputs_embeds 推理时显式对齐 rope_deltas。','3D Multimodal RoPE preserves 2D spatial grid coordinates for visual tokens and 1D positions for text tokens.')}/>
-  <Txt x={193} y={412} size={12.5} tone="gray">{t('提示词约束按估计重量降序输出唯一英文食材名','Prompt enforces unique lowercase names in descending mass')}</Txt>
 
   {/* Panel 2: Generous clearance below inner Panel titles (title ends y=75 -> W0 starts y=88; title ends y=249 -> RMSNorm starts y=260) */}
   <Panel x={408} y={44} w={382} h={164} dashed title={bf16?t('BF16 LoRA 线性层（全精度基座）','BF16 LoRA linear layer (full precision)'):t('4-bit QLoRA 线性层（双重量化）','4-bit QLoRA linear layer (NF4 quantized)')}/>
@@ -109,7 +106,7 @@ function DualHead({en,photo,bf16}){
   <Line d="M460 131 L484 108" tone="blue"/>
   <Line d="M460 145 L484 169" tone="orange"/>
   <Box x={484} y={88} w={170} h={40} tone={bf16?'teal':'blue'} size={13.5}
-   title={bf16?t('W₀ (BF16 原生·冻结)','W₀ (BF16 native · Frozen)'):t('W₀ (NF4 4-bit·冻结)','W₀ (NF4 4-bit · Frozen)')}
+   title={bf16?t('W_{0} (BF16 原生·冻结)','W_{0} (BF16 · Frozen)'):t('W_{0} (NF4 4-bit·冻结)','W_{0} (NF4 · Frozen)')}
    info={bf16?t('第 8 组关键差异：基座权重保持原生 BF16 精度（不做 NF4 4-bit 分块量化），消除了主干激活的量化舍入噪声，单品重量 MAE 从 17.58 g 降至 16.48 g。','Group 8 delta: keeps frozen base weights in native BF16 without 4-bit NF4 quantization noise, reducing item mass MAE from 17.58 g to 16.48 g.'):t('第 7 组采用 4-bit NormalFloat (NF4) + 双重量化冻结 W₀，前向时动态反量化至 BF16 计算，显存占用大幅降低且整盘 PMAE 达 24.05%。','Group 7 stores W₀ in 4-bit NF4 with double quantization, dequantizing on-the-fly to BF16 during compute (24.05% mean PMAE).')}/>
   <Box x={484} y={150} w={72} h={38} tone="orange" size={14} title="A" sub="d → 16"
    info={t('低秩降维矩阵 A（rank r=16, dropout=0.05），可训练。','Trainable low-rank down-projection A (r=16, dropout=0.05).')}/>
@@ -137,32 +134,31 @@ function DualHead({en,photo,bf16}){
    info={t('前馈门控网络（intermediate_size=11008），同样在 gate/up/down 三个投影层挂载适配器。','SwiGLU feed-forward network (dim 11008) adapted via gate/up/down LoRA modules.')}/>
   <Box x={674} y={368} w={104} h={38} tone="orange" size={13} title={bf16?'LoRA':'QLoRA'} sub="gate/up/down"/>
   <Line d="M674 387 H658" tone="orange"/>
-  <Box x={422} y={412} w={356} h={22} tone="navy" size={12} title={t('输出隐状态  H ∈ ℝ^{(M+L)×2048}','Last hidden states  H ∈ ℝ^{(M+L)×2048}')}/>
+  <Box x={422} y={412} w={356} h={22} tone="navy" size={12} title={t('输出隐状态  H ∈ ℝ^{(M+L)×2048}','Hidden states  H ∈ ℝ^{(M+L)×2048}')}/>
 
   {/* Clean centered gap rail x=811 between Panel 2 (804) and Panel 3 (818) */}
   <Line d="M778 423 H811 V79 H834" tone="gray"/>
   <Line d="M811 206 H834" tone="gray"/>
   <Line d="M811 337 H834" tone="gray"/>
 
-  <Box x={834} y={50} w={154} h={58} tone="blue" size={13.5} title={t('h_prompt 提示词末位','h_prompt (prefix end)')} sub={t('生成名称前读取','Read before names')}
+  <Box x={834} y={50} w={154} h={58} tone="blue" size={13.5} title={t('h_{prompt} 提示末位','h_{prompt} (prefix)')} sub={t('生成名称前读取','Before names')}
    info={t('取生成任何食材名称之前的最后一个提示词位置隐状态（已融合视觉与 DepthAdapter 特征），避免名称错误直接污染整盘预测。','Extracts hidden state at the final prompt position prior to name generation.')}/>
   <Line d="M988 79 H1014" tone="orange"/>
-  <Box x={1014} y={50} w={166} h={58} tone="orange" size={13.5} title={t('整盘回归头 MLP','Global PositiveHead')} sub={t('Softplus 输出 5 项总量','Outputs 5 plate totals')}
+  <Box x={1014} y={50} w={166} h={58} tone="orange" size={13.5} title={t('整盘回归头 MLP','Global PositiveHead')} sub={t('Softplus → ℝ^{5}','Softplus → ℝ^{5}')}
    info={t('两层 MLP + Softplus 非负激活（按训练集均值与标准差初始化偏置），直接输出连续的整盘总重、热量与三大营养素。','2-layer MLP with Softplus activation scaled by training statistics, directly regressing the 5 plate totals.')}/>
   <Line d="M1097 108 V126" tone="orange"/>
   <Box x={974} y={126} w={206} h={42} tone="gray" size={12.5} title={t('总重量 · 热量 · 蛋白质 · 脂肪 · 碳水','Mass · kcal · Protein · Fat · Carbs')}/>
 
-  <Box x={834} y={180} w={162} h={52} tone="teal" size={13.5} title={t('LM Head 语法解码','LM Head (Schema)')} sub="Beam-5 + JSON Schema"
+  <Box x={834} y={180} w={346} h={52} tone="teal" size={13.5} title={t('LM Head 语法约束解码 (JSON Schema)','LM Head · Constrained JSON Schema')} sub="Beam-5 · 100% Schema"
    info={t('使用 lm-format-enforcer 前缀状态机严格约束生成合法的 {"items":["name1","name2"]} JSON，不让语言头直接猜数字，Schema 通过率 100%。','Constrained by lm-format-enforcer to emit valid {"items":[...]} JSON names only (100% schema validity).')}/>
-  <Txt x={1088} y={206} size={12.5} bold tone="teal">{t('语法前缀强制 100% 合法','Prefix-enforced JSON')}</Txt>
   <Line d="M915 232 V250" tone="teal"/>
   <Box x={834} y={250} w={346} h={42} tone="gray" size={13} title='{"items": ["eggs", "broccoli", "bacon"]}'/>
   <Line d="M915 292 V310" tone="gray"/>
 
-  <Box x={834} y={310} w={164} h={54} tone="blue" size={13} title={t('名称末尾引号隐状态','End-quote hidden hᵢ')} sub="h₁, h₂, … ∈ ℝ²⁰⁴⁸"
+  <Box x={834} y={310} w={164} h={54} tone="blue" size={13} title={t('名称末尾引号隐状态','End-quote hidden h_{i}')} sub="h_{i} ∈ ℝ^{2048}"
    info={t('利用 Fast Tokenizer offset_mapping 精确定位每个生成食材名称结束引号处的隐状态 hᵢ，对齐该食材的上下文语义与视觉注意力。','Uses fast-tokenizer character offsets to locate the exact closing-quote hidden state hᵢ for each predicted ingredient.')}/>
   <Line d="M998 337 H1018" tone="orange"/>
-  <Box x={1018} y={310} w={162} h={54} tone="orange" size={13} title={t('共享单品重量回归头','Shared Item Head')} sub="MLP → w₁, w₂… (g)"
+  <Box x={1018} y={310} w={162} h={54} tone="orange" size={13} title={t('共享单品重量回归头','Shared Item Head')} sub="MLP → w_{i} (g)"
    info={t('所有食材共享同一个 PositiveHead MLP，对每个 hᵢ 独立回归对应克数 wᵢ (g)，相比字符生成大幅降低单品估重误差。','Shared PositiveHead MLP regresses each ingredient mass wᵢ (g) continuously from its hidden state hᵢ.')}/>
 
   <Line d="M1099 364 V390" tone="orange"/>

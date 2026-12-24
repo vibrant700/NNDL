@@ -27,7 +27,7 @@ function GlobalRoutes({en,photo,mode}){
    <Line d="M250 216 H266" tone="teal"/>
    <Box x={266} y={178} w={116} h={76} tone={isMetric?'teal':'gray'} size={13}
     title={isMetric?t('全局固定标准化','Fixed train stats'):t('逐图分位拉伸','Per-image p2–p98')}
-    sub={isMetric?'(μ_tr − Z)/σ_tr':'[p2, p98] → [0,1]'}
+    sub={isMetric?'(μ_{tr} − Z) / σ_{tr}':'[p_{2}, p_{98}] → [0, 1]'}
     info={isMetric?t('关键改进：所有图片共用训练集统计的同一对常数 (μ_train, σ_train) 标准化并重采样至 64×64，严格保留跨餐盘的真实物理厚度差异。','Key design: normalizes every dish with the exact same training-set constants (μ_train, σ_train) into 64×64, preserving cross-dish physical height scale.'):t('每张图单独按自身 2% 和 98% 分位点拉伸到 [0,1]，虽然对比度固定，但平盘薄菜与高堆满盘菜的跨图绝对高度差被抹平。','Stretches each image independently by its own 2nd–98th percentiles to [0,1], erasing absolute cross-dish height differences.')}/>
    <Line d="M238 254 V290" tone="orange"/>
    <Box x={94} y={290} w={288} h={84} tone="orange" title="DepthAdapter (可训练卷积投影)" sub={t('Conv2d×2 + Pool(4×4) → Linear(3584) · 零初始化','2×Conv + 4×4 Pool → 3584-D · Zero-init')}
@@ -40,26 +40,23 @@ function GlobalRoutes({en,photo,mode}){
 
   {/* Shared Panel 2: Visual Tokens || Prompt Tokens + Injection Point + 28L QLoRA LLM */}
   <Line d="M380 94 H404 V79 H434" tone="blue"/>
-  <Tokens x={434} y={62} w={172} h={34} n={4} labels={['v₁','v₂','…','vₘ']} tone="blue"/>
-  <Tokens x={622} y={62} w={176} h={34} n={3} labels={['p₁','…','p_end']} tone="gray"/>
-  <Txt x={520} y={110} size={12} tone="blue">{t('合并视觉 Token (3584维)','Merged visual tokens')}</Txt>
-  <Txt x={710} y={110} size={12} tone="gray">{t('整盘营养提示词','Plate prompt')}</Txt>
+  <Tokens x={434} y={62} w={172} h={34} n={4} labels={['v_{1}','v_{2}','…','v_{m}']} tone="blue"/>
+  <Tokens x={622} y={62} w={176} h={34} n={3} labels={['p_{1}','…','p_{end}']} tone="gray"/>
 
   <Line d="M474 96 V206" tone="blue"/>
   {hasDepth?<>
    <Line d="M382 332 H404 V162 H746" tone="orange"/>
-   <Txt x={614} y={145} size={12} bold tone="orange">{t('全局深度向量残差注入 p_end','Global depth added at p_end')}</Txt>
    <OpNode x={758} y={162} r={12} symbol="+" tone="orange" info={t('将 DepthAdapter 输出的 3584 维几何向量精确残差加在最后一个提示词位置 prompt_position 的嵌入上。','Adds the 3584-D DepthAdapter vector onto the final prompt token embedding (prompt_position).')}/>
    <Line d="M758 96 V150" tone="gray"/>
    <Line d="M758 174 V206" tone="orange"/>
   </>:<Line d="M758 96 V206" tone="gray"/>}
 
-  <Box x={434} y={206} w={380} h={168} tone="orange" title="Qwen2.5-VL-7B 解码器 (×28 层 · NF4 QLoRA)" sub={t('GQA + SwiGLU · 语言 LoRA r=16, α=32 (lr = 2e-5)','28L LLM · NF4 + LoRA r=16 on q/k/v/o & MLP')}
+  <Box x={434} y={206} w={380} h={168} tone="orange" title="Qwen2.5-VL-7B 解码器 (×28 层 · NF4 QLoRA)" sub={t('GQA + SwiGLU · LoRA r = 16, α = 32','28L LLM · NF4 + LoRA r = 16')}
    info={t('7B 语言主干隐藏维度 3584，采用 4-bit NF4 双重量化加载，仅微调 28 层语言注意力与 MLP 的低秩适配器（有效批次 4×2=8）。','28-layer 3584-D LLM in 4-bit NF4 with r=16 LoRA adapters on all attention and MLP projections (effective batch 8).')}/>
 
   {/* Shared Panel 3: h_end -> global_head -> 5 plate predictions */}
   <Line d="M814 290 H843 V90 H874" tone="orange"/>
-  <Box x={874} y={56} w={298} h={68} tone="blue" title={t('提取末位隐状态  h_end ∈ ℝ³⁵⁸⁴','Final prompt hidden state  h_end ∈ ℝ³⁵⁸⁴')} sub={t('汇聚全盘视觉与全局几何特征','Aggregates full-plate visual & depth cues')}/>
+  <Box x={874} y={56} w={298} h={68} tone="blue" title={t('提取末位隐状态  h_{end} ∈ ℝ^{3584}','Final state  h_{end} ∈ ℝ^{3584}')} sub={t('汇聚全盘视觉与几何特征','Aggregates visual & depth cues')}/>
   <Line d="M1023 124 V158" tone="orange"/>
   <Box x={874} y={158} w={298} h={84} tone="orange" title={t('整盘回归头  global_head','Trainable global_head')} sub="LayerNorm → Linear(3584,256) → GELU → Softplus(5)"
    info={t('输出经 Softplus 乘以训练集标准差保证严格非负；损失函数为五项各自除以训练标准差后的均方误差之和。','Softplus output scaled by training std ensures non-negativity; trained with standardized 5-target MSE.')}/>
@@ -95,42 +92,38 @@ function VolumeRoute5({en,photo}){
   <Box x={94} y={178} w={146} h={76} tone="teal" size={13.5} title="SAM + DA3 深度" sub={t('食物掩码 + 米制点云','Mask + metric 3D')}
    info={t('SAM ViT-H 提取食物前景掩码剔除桌面背景，结合微调后的 DA3 米制深度反投影为三维点云。','SAM ViT-H isolates food pixels while tuned DA3 metric depth backprojects 3D coordinates.')}/>
   <Line d="M240 216 H256" tone="teal"/>
-  <Box x={256} y={178} w={126} h={76} tone="teal" size={13} title={t('RANSAC 体积积分','RANSAC integral')} sub="Σ V_{r,c} ≡ V_total"
+  <Box x={256} y={178} w={126} h={76} tone="teal" size={13} title={t('RANSAC 体积积分','RANSAC integral')} sub="∑ V_{r,c} = V_{total}"
    info={t('拟合餐盘支撑平面并积分盘面以上柱体体积，按视觉网格面积分摊求和得到逐 Patch 局部体积 V_{r,c} 与总体积 V_total (cm³)。','Fits the plate support plane via RANSAC and sum-pools cm³ volume into patch volumes V_{r,c} and scalar V_total.')}/>
   <Line d="M238 254 V290" tone="orange"/>
-  <Box x={94} y={290} w={288} h={84} tone="orange" title="volume_mlp (逐 Patch 局部体积投影)" sub={t('V_{r,c} (cm³) → 3584 维 · 末层零初始化','Per-patch cm³ → 3584-D · Zero-init')}
+  <Box x={94} y={290} w={288} h={84} tone="orange" title="volume_mlp (逐 Patch 局部体积)" sub="V_{r,c} (cm^{3}) → ℝ^{3584}"
    info={t('与第 3/4 组把深度压成 1 个全局向量不同，这里保留二维空间体积分布，逐块映射为 3584 维残差向量。','Unlike G3/G4’s single global vector, preserves 2D spatial volume distribution per merged visual token.')}/>
 
-  {/* Same Panel 2 layout as G1-G4, highlighting the exact delta: injection moves from p_end -> visual tokens! */}
+  {/* Same Panel 2 layout as G1-G4 */}
   <Line d="M380 94 H404 V79 H434" tone="blue"/>
-  <Tokens x={434} y={62} w={172} h={34} n={4} labels={['v₁','v₂','…','vₘ']} tone="blue"/>
-  <Tokens x={622} y={62} w={176} h={34} n={3} labels={['p₁','…','p_end']} tone="gray"/>
-  <Txt x={520} y={110} size={12} tone="blue">{t('合并视觉 Token (3584维)','Merged visual tokens')}</Txt>
-  <Txt x={710} y={110} size={12} tone="gray">{t('整盘营养提示词','Plate prompt')}</Txt>
+  <Tokens x={434} y={62} w={172} h={34} n={4} labels={['v_{1}','v_{2}','…','v_{m}']} tone="blue"/>
+  <Tokens x={622} y={62} w={176} h={34} n={3} labels={['p_{1}','…','p_{end}']} tone="gray"/>
 
   {/* Visual token injection (+) at x=520, y=162; prompt goes straight down at x=758 */}
-  <Line d="M520 120 V150" tone="blue"/>
+  <Line d="M520 96 V150" tone="blue"/>
   <Line d="M382 332 H404 V162 H508" tone="orange"/>
   <OpNode x={520} y={162} r={12} symbol="+" tone="orange" info={t('差异 1：改在每个视觉 Patch 位置逐一叠加局部 cm³ 体积，而不是只加在末尾提示词。','Delta 1: injects local cm³ volume directly onto every visual patch token instead of a single prompt token.')}/>
-  <Txt x={636} y={162} size={12} bold tone="orange">{t('差异①：逐 Patch 注入视觉 Token','Delta 1: patch-level visual +')}</Txt>
   <Line d="M520 174 V206" tone="orange"/>
-  <Line d="M758 120 V206" tone="gray"/>
+  <Line d="M758 96 V206" tone="gray"/>
 
   {/* Same 7B QLoRA Decoder position (y=206..374) as G1-G4 */}
-  <Box x={434} y={206} w={380} h={168} tone="orange" title="Qwen2.5-VL-7B 解码器 (×28 层 · NF4 QLoRA)" sub={t('GQA + SwiGLU · 视觉 Token 已携带局部 cm³ 体积','28L LLM · Volume-aware visual tokens')}
+  <Box x={434} y={206} w={380} h={168} tone="orange" title="Qwen2.5-VL-7B 解码器 (×28 层 · NF4 QLoRA)" sub={t('GQA + SwiGLU · 视觉 Token 含局部体积','28L LLM · Volume-aware tokens')}
    info={t('与第 1–4 组完全相同的 28 层 QLoRA 语言主干，从第 1 组 W1 续训 4 轮。','Identical 28-layer QLoRA LLM warm-started from Group 1 (W1) for 4 epochs.')}/>
 
-  {/* Clean V_total bypass along bottom gutter y=394 & right gutter x=1182 into total_head right edge (ZERO box crossing!) */}
+  {/* Clean V_total bypass along bottom gutter y=394 & right gutter x=1182 into total_head right edge */}
   <Line d="M319 254 V272 H396 V394 H1182 V200 H1172" tone="teal"/>
-  <Txt x={630} y={385} size={11.5} bold tone="teal">{t('差异②：总体积 V_total (cm³) 旁路直连回归头（绕开 LLM RMSNorm 压缩）','Delta 2: scalar V_total bypasses LLM RMSNorm directly into head')}</Txt>
 
-  {/* Same Panel 3 skeleton as G1-G4: h_end (top) -> global_head (left) + total_head (right) -> 5 totals (bottom) */}
+  {/* Same Panel 3 skeleton as G1-G4 */}
   <Line d="M814 290 H843 V90 H874" tone="orange"/>
-  <Box x={874} y={56} w={298} h={68} tone="blue" title={t('提取末位隐状态  h_end ∈ ℝ³⁵⁸⁴','Final prompt hidden state  h_end ∈ ℝ³⁵⁸⁴')} sub={t('汇聚外观与空间局部体积特征','Aggregates RGB & local volume cues')}/>
+  <Box x={874} y={56} w={298} h={68} tone="blue" title={t('提取末位隐状态  h_{end} ∈ ℝ^{3584}','Final state  h_{end} ∈ ℝ^{3584}')} sub={t('汇聚外观与空间局部体积','Aggregates RGB & local volume')}/>
   <Line d="M950 124 V158" tone="orange"/>
-  <Box x={874} y={158} w={152} h={84} tone="orange" size={14} title="global_head" sub={t('语义主干 (h_end)','MLP(3584→5)')}
+  <Box x={874} y={158} w={152} h={84} tone="orange" size={14} title="global_head" sub="MLP(h_{end}) → ℝ^{5}"
    info={t('与第 1–4 组相同的语义回归主干，从 h_end 预测五项基准 logits。','Same semantic regression MLP as Groups 1–4.')}/>
-  <Box x={1044} y={158} w={128} h={84} tone="teal" size={14} title="total_head" sub={t('V_total 旁路','Linear(1→5)')}
+  <Box x={1044} y={158} w={128} h={84} tone="teal" size={14} title="total_head" sub="Linear(V_{total})"
    info={t('差异 2：将整盘总体积 V_total (cm³) 通过零初始化线性层直接加到 Softplus 前的 logits 上，防止 Transformer RMSNorm 抹平绝对尺度。','Delta 2: adds Linear(V_total) directly before Softplus so LLM RMSNorm cannot wash out absolute volume scale.')}/>
   <Line d="M950 242 V259 H1014" tone="orange"/>
   <Line d="M1108 242 V259 H1038" tone="teal"/>

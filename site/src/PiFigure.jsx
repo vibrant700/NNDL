@@ -20,17 +20,15 @@ function Inference({en}){
   <Panel x={926} y={80} w={268} h={346} title={t('④  受控输出 (commit)','④  Constrained output')} badge="23.3585%"/>
 
   {/* Step 1: Photo -> W2 baseline (top track) & Pi-Agent review (bottom track) */}
-  <Photo x={48} y={128} w={152} h={104} src={window.DEMO_DATA.dishes[0].image}/>
-  <Txt x={124} y={248} size={12.5} tone="gray">{t('单张 RGB 食物照片','Single RGB dish photo')}</Txt>
-  <Line d="M124 260 V284" tone="blue"/>
-  <Box x={24} y={284} w={200} h={74} tone="blue" title={t('第 4 组专家 W2','Group 4 Expert W2')} sub={t('先给出稳健初值  e ∈ ℝ⁵','Baseline totals  e ∈ ℝ⁵')}
+  <Photo x={48} y={132} w={152} h={104} src={window.DEMO_DATA.dishes[0].image}/>
+  <Line d="M124 236 V278" tone="blue"/>
+  <Box x={24} y={278} w={200} h={78} tone="blue" title={t('第 4 组专家 W2','Group 4 Expert W2')} sub="e ∈ ℝ^{5}"
    info={t('固定的第 4 组绝对深度模型（测试 PMAE 23.4558%）先算出一版整盘五项初值 e，全程作为安全保底线，绝不直接推翻。','Frozen Group 4 metric-depth regressor (23.4558% PMAE) computes the reliable baseline vector e, always kept as the fallback anchor.')}/>
-  <Pill x={44} y={376} w={160} h={30} tone="gray" size={12} text={t('安全保底线 · 始终保留','Always kept as fallback')}/>
+  <Pill x={44} y={376} w={160} h={30} tone="gray" size={12} text={t('安全保底线','Fallback anchor')}/>
 
   {/* Photo feeds Step 2 Qwen; W2 baseline e routes cleanly along bottom gutter y=438 directly into Step 4 output box */}
   <Line d="M200 176 H276" tone="blue"/>
-  <Line d="M224 321 H250 V438 H1060 V410" tone="blue" dashed/>
-  <Txt x={630} y={452} size={12} bold tone="blue">{t('保底主线：专家初值 e 始终直达最终裁决（未通过安检直接原样输出 e，零破坏风险）','Safety anchor: expert baseline e goes straight to final output (returned intact whenever any gate blocks)')}</Txt>
+  <Line d="M224 317 H250 V438 H1060 V410" tone="blue" dashed/>
 
   {/* Step 2: Qwen semantic component -> sequential 3-tool recipe calculation */}
   <Line d="M445 64 V80" tone="purple" dashed/>
@@ -44,7 +42,7 @@ function Inference({en}){
   <Box x={276} y={276} w={338} h={52} tone="teal" size={14} subSize={12} title="2. lookup_foods" sub={t('查训练集知识库 → 表观密度 ρ 与每 100g 营养','Training KB → apparent density ρ & per-100g macros')}
    info={t('按 aliases.json 归一化名称，查询仅由训练集统计的 167 种营养档案与 83 种拟合密度（未命中允许换名重试 1 次）。','Queries training-only KB (167 nutrient profiles, 83 fitted densities) via aliases.json (at most 1 retry).')}/>
   <Line d="M445 328 V346" tone="teal"/>
-  <Box x={276} y={346} w={338} h={62} tone="teal" size={14} subSize={12} title="3. check_recipe" sub={t('物理公式  V × 占比 × ρ → 算出白盒配方值  r ∈ ℝ⁵','Physics math  V × share × ρ → recipe estimate r ∈ ℝ⁵')}
+  <Box x={276} y={346} w={338} h={62} tone="teal" size={14} subSize={12.5} title="3. check_recipe" sub="m_{k} = V · s_{k} · ρ_{k}  →  r ∈ ℝ^{5}"
    info={t('完全确定性程序计算：各食材克数 = 总体积 × 体积占比 × 表观密度，再按每 100g 营养表汇总得到整盘白盒配方值 r。','Deterministic calculation: item grams = V × share × ρ, summed by per-100g profiles into recipe estimate r.')}/>
 
   {/* Step 2 -> Step 3 */}
@@ -67,7 +65,7 @@ function Inference({en}){
 
   <Box x={944} y={120} w={232} h={88} tone="gray" size={14.5} title={t('任一关拦截 (347 / 506)','Any gate blocks (347/506)')} sub={t('keep_expert → 原样输出  e','keep_expert → keep W2  e')}
    info={t('347 张测试图未通过三道安检，系统锁定 keep_expert 原样输出第 4 组专家 W2，保证零异常回退。','347/506 test dishes stop at the gates and safely keep W2 intact (0% fallback rate).')}/>
-  <Box x={944} y={228} w={232} h={92} tone="orange" size={14.5} title={t('三关全过 (159 / 506)','All gates pass (159/506)')} sub="blend: ŷ = 0.88·e + 0.12·r"
+  <Box x={944} y={228} w={232} h={92} tone="orange" size={14.5} title={t('三关全过 (159 / 506)','All gates pass (159/506)')} sub="ŷ = (1 − α) e + α r   (α = 0.12)"
    info={t('仅对 159 张高置信餐盘执行保守残差融合（α=0.12），其中 105 张误差下降，并输出可读 JSONL 审计轨迹。','Blends only the 159 high-confidence dishes with α=0.12 toward recipe r (105 improved), logging full JSONL traces.')}/>
   <Line d="M1060 208 V228" tone="gray" dashed arrow={false}/>
   <Line d="M1060 320 V344" tone="orange"/>
@@ -132,7 +130,7 @@ export default function PiFigure({en,initialMode=0}){
   delta={mode
    ?t('核心逻辑：绝不让 Agent 在无监督下改自己代码；只演化 3 个外置配置文件并由外部 verifier.py 重放验收。三轮候选均未达标，全部诚实回滚至 v0。','Core logic: only 3 external config files may evolve, audited out-of-process by verifier.py. All 3 candidates failed the 96-dish gate and rewound to v0.')
    :t('核心逻辑：大模型只负责“看图识菜与估占比”，物理加减乘除全交确定性工具，再经三道硬安检过滤掉 347 张高风险餐盘，仅对 159 张高置信样本融合 12%，PMAE 降至 23.3585%。','Core logic: Qwen handles visual naming/shares while tools do deterministic math; 3 hard gates filter 347 risky dishes and safely blend 159 (23.4558% → 23.3585%).')}
-  height={mode?490:466}
+  height={mode?490:452}
   legend={mode
    ?[['blue',t('固定内核与工具','Frozen core & tools')],['purple',t('Workspace 候选','Workspace proposals')],['red',t('未达标回滚','Rejected & rewound')],['teal',t('外部验证器','External verifier')]]
    :[['blue',t('W2 保底主线','W2 fallback path')],['teal',t('确定性白盒工具','Deterministic tools')],['red',t('三道硬安检','3 safety gates')],['orange',t('保守残差融合','Conservative blend')],['purple',t('外置只读策略','Read-only policy')]]}

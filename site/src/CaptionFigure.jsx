@@ -13,20 +13,19 @@ function Route1({en,photo}){
   <Trapezoid x={166} y={86} w={110} h={110} inset={20} tone="blue" title="ResNet-101" sub={t('卷积主干·冻结','Frozen CNN')}
    info={t('使用 ImageNet 预训练 ResNet-101 提取高层语义特征，最后经全局平均池化压成单个 2048 维向量。','Pretrained ResNet-101 extracts semantic features compressed into a single 2048-D vector via global average pooling.')}/>
   <Line d="M276 141 H304" tone="blue"/>
-  <Box x={304} y={100} w={112} h={82} tone="orange" title={t('池化 + 投影','GAP + Linear')} sub="2048 → h₀"
+  <Box x={304} y={100} w={112} h={82} tone="orange" title={t('池化 + 投影','GAP + Linear')} sub="2048 → h_{0}"
    info={t('可训练线性层将 2048 维全局特征映射为 GRU 初始隐状态 h₀；整幅图的空间位置信息在此步被压缩消除。','A trainable linear layer maps the 2048-D pooled vector into initial hidden state h₀, discarding 2D spatial layout.')}/>
-  <Box x={24} y={248} w={392} h={74} tone="gray" size={13} title={t('局限：整盘压成单一向量 h₀，无局部区域重聚焦','Bottleneck: whole plate compressed into one h₀')} sub={t('长句后半段视觉记忆易衰减，容易退化为高频模板','Visual details decay over steps; prone to templates')}/>
 
   <Line d="M416 141 H484" tone="orange"/>
   {ins.map((w,i)=>{
    const x=484+i*136
    return <React.Fragment key={w}>
-    <Box x={x} y={112} w={92} h={58} tone="orange" title={'GRU t='+(i+1)} sub={'h_'+(i+1)}
+    <Box x={x} y={112} w={92} h={58} tone="orange" title={`GRU (t=${i+1})`} sub={`h_{${i+1}}`}
      info={t('第 '+(i+1)+' 步 GRU 单元：仅接收上一步隐状态 h_'+i+' 与当前输入词嵌入，无空间区域重聚焦能力。','Step '+(i+1)+' GRU cell: updates hidden state from h_'+i+' and current word embedding without spatial re-attending.')}/>
     {i<4&&<Line d={`M${x+92} 141 H${x+136}`} tone="orange"/>}
     <Line d={`M${x+46} 112 V78`} tone="gray"/>
     <Pill x={x+10} y={48} w={72} h={28} text={outs[i]} tone={i===4?'navy':'gray'}/>
-    <Box x={x+10} y={226} w={72} h={50} tone="gray" size={13.5} title={'y_'+(i+1)} sub={w}
+    <Box x={x+10} y={226} w={72} h={50} tone="gray" size={13.5} title={`y_{${i+1}}`} sub={w}
      info={t('词嵌入层将输入 token "'+w+'" 映射为稠密向量送入当前步 GRU。','Word embedding maps input token "'+w+'" into the GRU step.')}/>
     <Line d={`M${x+46} 226 V170`} tone="gray"/>
    </React.Fragment>
@@ -54,18 +53,18 @@ function Route2({en,photo}){
 
   {/* Clean non-crossing visual memory bus along y=256 feeding Attn from below */}
   <Line d="M504 156 H528 V256 H1118" tone="teal" arrow={false}/>
-  <Txt x={844} y={274} size={12.5} bold tone="teal">{t('49 网格视觉记忆 V → 每步动态计算空间注意力权重 α_t','49-cell visual memory V → per-step spatial attention weights α_t')}</Txt>
+  <Txt x={844} y={274} size={12.5} bold tone="teal">{'V ∈ ℝ^{49×d}'}</Txt>
 
   {words.map((w,i)=>{
    const x=568+i*152
    return <React.Fragment key={w}>
     <Pill x={x+14} y={48} w={76} h={28} text={outs[i]} tone="gray"/>
     <Line d={`M${x+52} 106 V76`} tone="gray"/>
-    <Box x={x} y={106} w={104} h={52} tone="orange" size={14.5} title={'GRU t='+(i+1)} sub={'h_'+(i+1)}
+    <Box x={x} y={106} w={104} h={52} tone="orange" size={14.5} title={`GRU (t=${i+1})`} sub={`h_{${i+1}}`}
      info={t('拼接当前词嵌入与局部视觉上下文 c_'+(i+1)+' 更新 GRU，预测下一个词 "'+outs[i]+'"。','Concatenates word embedding and attended visual context c_'+(i+1)+' to predict "'+outs[i]+'".')}/>
     {i<3&&<Line d={`M${x+104} 132 H${x+152}`} tone="orange"/>}
     <Line d={`M${x+52} 190 V158`} tone="teal"/>
-    <Box x={x+8} y={190} w={88} h={38} tone="teal" size={13} title={`Attn α_${i+1}`}
+    <Box x={x+8} y={190} w={88} h={38} tone="teal" size={13} title={`Attn α_{${i+1}}`}
      info={t('加性空间注意力：根据上一步隐状态对 49 个网格打分加权求和，得到当前词关注的局部视觉上下文 c_'+(i+1)+'。','Spatial attention scores 49 grid cells using previous hidden state to form focused context vector c_'+(i+1)+'.')}/>
     <Line d={`M${x+52} 256 V228`} tone="teal"/>
     <Box x={x+18} y={292} w={68} h={36} tone="gray" size={13} title={w}/>
@@ -109,9 +108,8 @@ function Route3({en,photo}){
    info={t('编码后的视觉记忆张量 K, V ∈ ℝ^{49×d}，并行广播给解码器的每一个词位做交叉注意力。','Encoded visual memory K, V ∈ ℝ^{49×d}, broadcast to every decoder token step via cross-attention.')}/>
   <Txt x={510} y={208} size={12} bold tone="teal">{t('记忆 K,V','Mem K,V')}</Txt>
 
-  {/* Top teal visual cross-attention bus — drops on LEFT (x+16) while output rises on RIGHT (x+44): ZERO overlap! */}
   <Line d="M510 140 V74 H1110" tone="teal" arrow={false} width={2}/>
-  <Txt x={866} y={58} size={12.5} bold tone="teal">{t('视觉记忆 K、V → 每个词位左侧交叉注意力注入','Visual memory K, V → cross-attention into left side of every slot')}</Txt>
+  <Txt x={866} y={58} size={12.5} bold tone="teal">{'K, V ∈ ℝ^{49×d}'}</Txt>
 
   {xs.map((x,i)=>{
    const cx=x+30
@@ -125,22 +123,20 @@ function Route3({en,photo}){
      onSelect={()=>setFocus(i)}
      info={t(`第 ${i+1} 个词位解码块：仅允许关注历史输入 y₁…y_${i+1}（蓝线因果掩码），同时通过青线交叉注意力读取 49 个视觉网格记忆，输出 "${yOut[i]}"。`,`Token slot ${i+1}: attends to prefix y₁…y_${i+1} (blue causal mask) plus 49 visual cells (teal cross-attention) to predict "${yOut[i]}".`)}/>
     <Line d={`M${cx} 252 V212`} tone={inPast?'blue':'gray'} width={inPast?2:1.4}/>
-    <Box x={x+8} y={252} w={44} h={46} tone={inPast?'blue':'gray'} active={isTarget} title={'y'+(i+1)} sub=""
+    <Box x={x+8} y={252} w={44} h={46} tone={inPast?'blue':'gray'} active={isTarget} title={`y_{${i+1}}`} sub=""
      onSelect={()=>setFocus(i)}
      info={t(`点击切换因果注意力观察点：输入 token y_${i+1} = "${yIn[i]}"（含正弦位置编码）。`,`Click to inspect causal mask at step ${i+1}: input token y_${i+1} = "${yIn[i]}".`)}/>
     <Txt x={cx} y={316} size={13} bold={inPast} tone={inPast?'blue':'gray'}>{yIn[i]}</Txt>
    </React.Fragment>
   })}
 
-  {/* Clean causal fan-in bus at y=344 strictly below word labels (316) and above caption (374) */}
+  {/* Clean causal fan-in bus at y=344 strictly below word labels (316) */}
   {xs.slice(0,focus+1).map((x,i)=>{
    const sx=x+52
    return <path key={'c'+i} d={`M${sx} 275 H${sx+8} V344 H${targetX-38}`} fill="none" stroke="var(--fig-blue-line)" strokeWidth="1.8" strokeLinejoin="round"/>
   })}
   <Line d={`M${targetX-38} 344 V187 H${xs[focus]}`} tone="blue" width={2.1}/>
-  <Txt x={874} y={374} size={12.5} bold tone="blue">
-   {t(`蓝线：历史词 y₁…y_${focus+1} 经因果自注意力进入第 ${focus+1} 个词位（点击任一 y_k 或 D 切换）`,`Blue: prefix y₁…y_${focus+1} enters slot ${focus+1} via causal self-attention (click any token to switch)`)}
-  </Txt>
+  <Txt x={874} y={370} size={12.5} bold tone="blue">{`y_{1} … y_{${focus+1}} → D_{${focus+1}}`}</Txt>
  </>
 }
 
@@ -156,28 +152,27 @@ function Route4({en,photo}){
   <Box x={164} y={58} w={214} h={102} tone="blue" title="ViT-B / 16 (预训练冻结)" sub={t('14×14 = 196 个 16×16 Patch','12-layer Transformer · Frozen')}
    info={t('相比 CNN 7×7 局部感受野，ViT-B/16 自第一层起即通过全局自注意力建模菜肴整体摆盘与多食材关系，输出 196×768 视觉 token 序列。','Unlike ResNet’s 7×7 local receptive fields, ViT-B/16 models global dish composition across 196 patch tokens from layer 1.')}/>
   <Line d="M271 160 V202" tone="blue"/>
-  <Tokens x={36} y={202} w={338} h={32} n={7} labels={['p₁','p₂','p₃','…','p₁₉₄','p₁₉₅','p₁₉₆']} tone="blue"/>
-  <Txt x={205} y={256} size={12.5} tone="blue">{t('细粒度 Patch 序列（空间分辨率提升 4 倍：49 → 196）','4× finer spatial grid than CNN (49 → 196 tokens)')}</Txt>
-  <Box x={36} y={280} w={338} h={52} tone="gray" size={13} title={t('离线提取 196×768 特征 · 训练耗时 449 s','Cached 196×768 patch features · 449 s training')}/>
+  <Tokens x={36} y={202} w={338} h={32} n={7} labels={['p_{1}','p_{2}','p_{3}','…','p_{194}','p_{195}','p_{196}']} tone="blue"/>
+  <Box x={36} y={266} w={338} h={58} tone="gray" size={13} title="196 × 768 Patch Tokens"/>
 
-  {/* Clean gap routing at x=405 (strictly between Panel 1 x=396 and Panel 2 x=414) */}
+  {/* Clean gap routing at x=405 */}
   <Line d="M374 218 H405 V92 H436" tone="blue"/>
-  <Box x={436} y={56} w={374} h={72} tone="orange" title={t('线性投影 + LayerNorm (768 → d_model)','Linear Projection + LayerNorm (768 → d)')} sub={t('将 196 个视觉 Patch 对齐至解码器语义空间','Aligns 196 visual patch tokens to decoder space')}
+  <Box x={436} y={56} w={374} h={72} tone="orange" title={t('线性投影 + LayerNorm','Linear + LayerNorm')} sub="768 → d_{model}"
    info={t('将 768 维 ViT Patch 向量映射为解码器记忆张量 K, V ∈ ℝ^{196×d}。','Projects 768-D ViT patch representations into cross-attention memory K, V.')}/>
   <Line d="M623 128 V160" tone="orange"/>
   <Box x={436} y={160} w={374} h={172} tone="orange" title="" info={t('多层 Transformer 解码器：因果多头自注意力整合已生成词序，多头交叉注意力直接对齐 196 个 ViT 图像 Patch。','Multi-layer Transformer decoder combining masked self-attention with 196-patch visual cross-attention.')}>
    <Txt x={623} y={182} bold size={15} tone="orange">{t('Transformer 解码器堆叠','Transformer Decoder Stack')}</Txt>
    <rect x={458} y={202} width={330} height={32} rx={6} fill="var(--paper)" stroke="var(--fig-blue-line)"/>
-   <Txt x={623} y={218} size={13} bold tone="blue">{t('因果掩码多头自注意力 (Masked Self-Attn)','Masked Multi-Head Self-Attention')}</Txt>
+   <Txt x={623} y={218} size={13} bold tone="blue">{t('因果掩码多头自注意力','Masked Multi-Head Self-Attention')}</Txt>
    <rect x={458} y={244} width={330} height={32} rx={6} fill="var(--paper)" stroke="var(--fig-teal-line)"/>
-   <Txt x={623} y={260} size={13} bold tone="teal">{t('视觉-文本交叉注意力 (196 ViT Patch K, V)','Cross-Attention over 196 ViT Patch K, V')}</Txt>
+   <Txt x={623} y={260} size={13} bold tone="teal">{t('视觉-文本交叉注意力 (196 Patch)','Cross-Attention (196 Patches)')}</Txt>
    <rect x={458} y={286} width={330} height={30} rx={6} fill="var(--paper)" stroke="var(--fig-gray-line)"/>
-   <Txt x={623} y={301} size={12.5} bold tone="gray">{t('前馈网络 (FFN) + 残差层归一化','Feed-Forward Network + Add & Norm')}</Txt>
+   <Txt x={623} y={301} size={12.5} bold tone="gray">{t('前馈网络 (FFN) + 残差层归一化','FFN + Add & Norm')}</Txt>
   </Box>
 
-  {/* Clean gap routing at x=841 (strictly between Panel 2 x=832 and Panel 3 x=850) */}
+  {/* Clean gap routing at x=841 */}
   <Line d="M810 246 H841 V96 H872" tone="orange"/>
-  <Box x={872} y={56} w={298} h={80} tone="teal" title={t('词表输出层 + 交叉熵损失','LM Head & Cross-Entropy')} sub="L_CE = −Σ log P(y_t | y_<t, I)"
+  <Box x={872} y={56} w={298} h={80} tone="teal" title={t('词表输出层 + 交叉熵损失','LM Head & Cross-Entropy')} sub="ℒ_{CE} = −∑_{t} log P(y_{t} | y_{<t}, I)"
    info={t('使用标签平滑交叉熵训练，按验证损失选中第 4 轮权重。','Trained with cross-entropy loss; best validation checkpoint selected at epoch 4.')}/>
   <Line d="M1021 136 V168" tone="teal"/>
   <Box x={872} y={168} w={298} h={70} tone="gray" title={t('测试推理：Beam-5 束搜索','Test decoding: Beam-5')} sub={t('长度惩罚 = 1.0 · 最长 30 token','Length penalty 1.0 · Max 30 tokens')}/>

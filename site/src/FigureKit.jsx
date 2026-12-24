@@ -18,8 +18,22 @@ export function Hot({label,info,active=false,onSelect,children}){
  }}><title>{[label,typeof info==='string'?info:''].filter(Boolean).join(' · ')}</title>{children}</g>
 }
 
+function renderMath(node){
+ if(typeof node!=='string'||(!node.includes('_{')&&!node.includes('^{')))return node
+ const out=[], re=/([_^])\{([^}]+)\}/g
+ let last=0, m, idx=0
+ while((m=re.exec(node))){
+  if(m.index>last)out.push(node.slice(last,m.index))
+  const isSup=m[1]==='^'
+  out.push(<tspan key={idx++} baselineShift={isSup?'34%':'-24%'} fontSize="74%">{m[2]}</tspan>)
+  last=m.index+m[0].length
+ }
+ if(last<node.length)out.push(node.slice(last))
+ return out
+}
+
 export function Txt({x,y,size=15,tone='gray',bold=false,anchor='middle',children,...props}){
- return <text x={x} y={y} textAnchor={anchor} dominantBaseline="central" fontWeight={bold?650:480} fontSize={size} fill={color(tone,'-ink')} {...props}>{children}</text>
+ return <text x={x} y={y} textAnchor={anchor} dominantBaseline="central" fontWeight={bold?650:480} fontSize={size} fill={color(tone,'-ink')} {...props}>{renderMath(children)}</text>
 }
 
 export function Panel({x,y,w,h,title,badge,tone='panel',dashed=false}){
