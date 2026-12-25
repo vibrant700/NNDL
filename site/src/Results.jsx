@@ -145,20 +145,27 @@ function scaleFor(values, delta) {
   return { span, ticks }
 }
 
-// Light-slate to deep emerald-green gradient on white background
-const stops = [
-  [203, 213, 225], // 0.00: crisp light slate (clearly visible on white)
-  [134, 239, 172], // 0.35: soft mint green
-  [34, 197, 94],   // 0.70: vibrant green
-  [5, 150, 105]    // 1.00: deep emerald green
+// Clean monochromatic palette (weakest -> strongest) for high-contrast white background
+const barStops = [
+  [209, 213, 219], // 0.00: neutral light gray
+  [134, 239, 172], // 0.45: soft mint
+  [16, 185, 129],  // 0.78: emerald
+  [6, 95, 70]      // 1.00: deep forest green
 ]
-function rankColor(t) {
+const bgStops = [
+  [255, 255, 255], // 0.00: pure white
+  [244, 253, 247], // 0.45: barely-there tint
+  [220, 252, 231], // 0.80: clear mint
+  [187, 247, 208]  // 1.00: rich soft green
+]
+function interpColor(stops, t) {
   const x = Math.max(0, Math.min(1, t))
-  const pos = x < 0.35 ? [0, 1, x / 0.35] : x < 0.7 ? [1, 2, (x - 0.35) / 0.35] : [2, 3, (x - 0.7) / 0.3]
-  const [a, b, f] = pos
+  const [a, b, f] = x < 0.45 ? [0, 1, x / 0.45] : x < 0.8 ? [1, 2, (x - 0.45) / 0.35] : [2, 3, (x - 0.8) / 0.2]
   const rgb = [0, 1, 2].map(i => Math.round(stops[a][i] + (stops[b][i] - stops[a][i]) * f))
   return `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`
 }
+function rankColor(t) { return interpColor(barStops, Math.pow(Math.max(0, Math.min(1, t)), 1.25)) }
+function rankBg(t) { return interpColor(bgStops, Math.pow(Math.max(0, Math.min(1, t)), 1.5)) }
 
 function fmtNum(v, digits, signed = false) {
   if (!Number.isFinite(v)) return '—'
@@ -292,9 +299,8 @@ export default function Results({ en, onTaskChange }) {
                   const isBest = val === st.best
                   const ratio = Math.max(0, Math.min(1, (val - st.lo) / st.span))
                   const good = metric.lower ? 1 - ratio : ratio
-                  const pct = 18 + ratio * 82
-                  const tone = rankColor(good)
-                  return <td key={c.id} className={isBest ? 'res-cell-best' : ''} style={{'--cell-c': tone}}>
+                  const pct = 12 + ratio * 88
+                  return <td key={c.id} className={isBest ? 'res-cell-best' : ''} style={{'--cell-c': rankColor(good), '--cell-bg': rankBg(good)}}>
                     <div className="res-cell-box">
                       <div className="res-cell-val">{fmtNum(val, c.digits, delta)}</div>
                       <div className="res-cell-bar" aria-hidden="true"><i style={{width: pct + '%'}}/></div>
