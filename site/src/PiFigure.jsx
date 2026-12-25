@@ -56,8 +56,12 @@ function Inference({en}){
   <Box x={666} y={218} w={226} h={76} tone="red" size={14} subSize={12} title={t('2. 密度完整性校验','2. Density coverage')} sub={t('全部食材均命中密度库 · 过滤 267 张','All foods have fitted ρ · 267 filtered')}
    info={t('若餐盘中存在未收录或缺少拟合密度的食材，体积换算克重不完整，跳过融合。','Skips blending if any detected ingredient lacks a fitted density in the training KB (267/506 test dishes).')}/>
   <Line d="M779 294 V316" tone="red"/>
-  <Box x={666} y={316} w={226} h={76} tone="red" size={14} subSize={12} title={t('3. 数值与偏差约束','3. Consistency & bound')} sub={t('能量守恒 & 偏离 ≤25% · 过滤 37 张','Energy check & ≤25% shift · 37 filtered')}
-   info={t('检查三大营养素热值一致性且估算值相对 W2 偏离不超过 ±25%，过滤异常样本（37/506 张）。','Checks macronutrient energy consistency and caps shift vs. W2 at ±25% (37/506 test dishes).')}/>
+  <Box x={666} y={316} w={226} h={76} tone="red" size={13.5} title=""
+   info={t('具体检查两项物理边界：① 配方估算值满足 蛋白质+脂肪+碳水 ≤ 总重 且 4P+9F+4C ≈ 热量；② 融合后相对 W2 初值偏移 |ŷ−e|/e 不超过 25%，过滤 37/506 张异常样本。','Checks two concrete constraints: (1) P+F+C ≤ mass and 4P+9F+4C ≈ kcal; (2) blended shift |ŷ−e|/e ≤ 25% vs. W2 (filters 37/506 test dishes).')}>
+   <Txt x={779} y={335} bold size={13.5} tone="red">{t('3. 配方合理性校验','3. Recipe sanity check')}</Txt>
+   <Txt x={779} y={356} size={11.2} tone="red">{t('4P+9F+4C ≈ 热量 · P+F+C ≤ 总重','4P+9F+4C ≈ kcal · P+F+C ≤ M')}</Txt>
+   <Txt x={779} y={375} size={11.2} tone="red">{t('|ŷ − e| / e ≤ 25% · 过滤 37 张','|ŷ − e| / e ≤ 25% · 37 filtered')}</Txt>
+  </Box>
 
   {/* Step 3 -> Step 4: Clean 2-way split (Block -> keep_expert, Pass -> blend) */}
   <Line d="M892 178 H918 V164 H944" tone="gray"/>
