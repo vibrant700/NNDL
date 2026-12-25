@@ -168,7 +168,7 @@ export function Figure({en,title,subtitle,modes=[],mode,onMode,height,legend=[],
  const button=(txt,Icon,fn,disabled)=><button className="fg-icon" title={txt} aria-label={txt} onClick={fn} disabled={disabled}><Icon size={17}/></button>
  const art=<>
   <div className="fg-header">
-   <div><h3>{title}</h3>{subtitle&&<p>{subtitle}</p>}</div>
+   <div><h3>{title}</h3></div>
    <div className="fg-options">
     {full&&<>{button(t('缩小','Zoom out'),Minus,()=>setZoom(z=>z-.25),zoom<=.75)}
       <button className="fg-percent" onClick={()=>setZoom(1)}>{Math.round(zoom*100)}%</button>
