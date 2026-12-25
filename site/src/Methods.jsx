@@ -156,7 +156,7 @@ function ToolFlowMap({rows,round,en,onPickOutcome}){
  const [hover,setHover]=useState(null) // {side:'top'|'bot', id:string} | null
  const stats=React.useMemo(()=>{
   const total=rows.length||1
-  const topCounts={geo:0,lookup1:0,lookup2:0,recipe1:0,recipe2:0,commit:0}
+  const topCounts={geo:0,lookup1:0,lookup2:0,recipe1:0,recipe2:0}
   const botCounts={stop_geo:0,stop_kb:0,stop_recipe:0,fallback:0,blend:0}
   const edges={}
   const inc=(a,b)=>{const k=a+'|'+b;edges[k]=(edges[k]||0)+1}
@@ -166,23 +166,24 @@ function ToolFlowMap({rows,round,en,onPickOutcome}){
    const rc=tr.filter(s=>s.action?.tool==='check_recipe').length
    const b=r.status==='blend'?'blend':r.status==='fallback'?'fallback':lc===0?'stop_geo':rc===0?'stop_kb':'stop_recipe'
    botCounts[b]++
-   topCounts.geo++;inc('geo',b)
-   if(lc===1){topCounts.lookup1++;inc('lookup1',b)}
-   else if(lc>=2){topCounts.lookup2++;inc('lookup2',b)}
-   if(rc===1){topCounts.recipe1++;inc('recipe1',b)}
-   else if(rc>=2){topCounts.recipe2++;inc('recipe2',b)}
-   topCounts.commit++;inc('commit',b)
+   topCounts.geo++
+   if(lc===1)topCounts.lookup1++
+   else if(lc>=2)topCounts.lookup2++
+   if(rc===1)topCounts.recipe1++
+   else if(rc>=2)topCounts.recipe2++
+   // Connect each dish only from its deciding tool node (no redundant 100% pass-through lines)
+   const src=lc===0?'geo':rc===0?(lc===1?'lookup1':'lookup2'):(rc===1?'recipe1':'recipe2')
+   inc(src,b)
   }
   return {total,topCounts,botCounts,edges}
  },[rows])
 
  const topNodes=[
-  {id:'geo',x:108,title:'1. inspect_geometry',code:t('输出整盘体积 V','Outputs V')},
-  {id:'lookup1',x:288,title:'2. lookup_foods (×1)',code:t('输出密度 ρ 与营养 u','Outputs ρ, u')},
-  {id:'lookup2',x:468,title:'2. lookup_foods (×2+)',code:t('再次查库输出 ρ, u','Retry ρ, u')},
-  {id:'recipe1',x:648,title:'3. check_recipe (×1)',code:t('公式汇总估算 r','Computes r')},
-  {id:'recipe2',x:828,title:'3. check_recipe (×2+)',code:t('重新汇总估算 r','Recomputes r')},
-  {id:'commit',x:1008,title:'4. commit',code:t('门控融合输出','Gated output')},
+  {id:'geo',x:128,title:'1. inspect_geometry',code:t('输出整盘体积 V','Outputs V')},
+  {id:'lookup1',x:344,title:'2. lookup_foods (×1)',code:t('输出密度 ρ 与营养 u','Outputs ρ, u')},
+  {id:'lookup2',x:560,title:'2. lookup_foods (×2+)',code:t('再次查库输出 ρ, u','Retry ρ, u')},
+  {id:'recipe1',x:776,title:'3. check_recipe (×1)',code:t('公式汇总估算 r','Computes r')},
+  {id:'recipe2',x:992,title:'3. check_recipe (×2+)',code:t('重新汇总估算 r','Recomputes r')},
  ]
  const botNodes=[
   {id:'stop_geo',x:128,title:t('1. 几何有效性校验未通过','1. Geometry check fails'),sub:t('keep_expert → 沿用初值 e','keep_expert → keep e'),filter:'keep_expert',tone:'muted'},
@@ -219,7 +220,7 @@ function ToolFlowMap({rows,round,en,onPickOutcome}){
    <rect x="20" y="232" width="1080" height="62" rx="10" fill="#f5f6fa"/>
 
    {/* Top sequential arrows */}
-   {topNodes.slice(0,-1).map((n,i)=><line key={n.id} x1={n.x+77} y1={85} x2={topNodes[i+1].x-79} y2={85} stroke="#94a3b8" strokeWidth="1.4" markerEnd="url(#tf-arr)"/>)}
+   {topNodes.slice(0,-1).map((n,i)=><line key={n.id} x1={n.x+88} y1={85} x2={topNodes[i+1].x-90} y2={85} stroke="#94a3b8" strokeWidth="1.4" markerEnd="url(#tf-arr)"/>)}
 
    {/* Weighted curved Bézier web */}
    {allEdges.map(e=>{
@@ -251,7 +252,7 @@ function ToolFlowMap({rows,round,en,onPickOutcome}){
     return <g key={n.id} className="mx-flow-node" onMouseEnter={()=>setHover({side:'top',id:n.id})} onMouseLeave={()=>setHover(null)}>
      <text x={n.x} y={24} textAnchor="middle" fontSize="12.5" fontWeight="650" fill={active?'#5b3fb3':'#1e293b'}>{c.toLocaleString('en')}{en?'':' 张'} · {pct(c)}</text>
      <text x={n.x} y={42} textAnchor="middle" fontSize="11" fill="#64748b">{n.code}</text>
-     <rect x={n.x-76} y={62} width={152} height={46} rx={8} fill="#fff" stroke={active?'#6d4fc2':'#cbd5e1'} strokeWidth={active?2.2:1.2}/>
+     <rect x={n.x-86} y={62} width={172} height={46} rx={8} fill="#fff" stroke={active?'#6d4fc2':'#cbd5e1'} strokeWidth={active?2.2:1.2}/>
      <text x={n.x} y={90} textAnchor="middle" fontSize="12" fontWeight="620" fill={active?'#4c2f9e':'#0f172a'}>{n.title}</text>
     </g>
    })}
@@ -355,7 +356,7 @@ function Evidence({row,r,en}){
 }
 
 function Feedback({row,r,data,en,onRound}){
- const t=choose(en),[open,setOpen]=useState(false)
+ const t=choose(en)
  return <div className="mx-feedback" id="round-feedback">
   <div className="mx-fb-head"><h3>{t('从单图反馈到一轮 RSI','From one dish to a round of RSI')}</h3>
    <div>{data.rounds.map(x=><button key={x.round} aria-pressed={x.round===r.round} title={t('切换到本轮的融合样本','Show a blended dish from this round')} onClick={()=>onRound(x.round)}>{t('第 '+x.round+' 轮','Round '+x.round)}</button>)}</div>
@@ -369,12 +370,12 @@ function Feedback({row,r,data,en,onRound}){
     [RotateCcw,t('回滚','Rewind'),t('保留 ','Keep ')+r.selected,'v0 · '+fmt(data.baseline.gate_pmae,4)+'%']
    ].map(([Icon,tag,v,d],i)=><React.Fragment key={tag}>{i>0&&<span className="mx-path"><ArrowRight size={18}/></span>}<div className="mx-stage"><small><Icon size={16}/>{tag}</small><b>{v}</b><span>{d}</span></div></React.Fragment>)}
   </div>
-  <div className="mx-gate"><span>{t('本轮 PMAE 比初始策略高 ','PMAE rose by ')}{fmt(r.gate_pmae-data.baseline.gate_pmae,4)}{t(' 个百分点，未达标。三轮均回滚，最终使用 v0。',' pp. All three proposals were rolled back. The final policy stayed at v0.')}</span><button onClick={()=>setOpen(!open)} aria-expanded={open}>{t('策略变更明细','Policy changes')}<ChevronDown size={16}/></button></div>
-  {open&&<div className="mx-changes">
+  <div className="mx-gate"><span>{t('本轮 PMAE 比初始策略高 ','PMAE rose by ')}{fmt(r.gate_pmae-data.baseline.gate_pmae,4)}{t(' 个百分点，未达标。三轮均回滚，最终使用 v0。',' pp. All three proposals were rolled back. The final policy stayed at v0.')}</span></div>
+  <div className="mx-changes">
     <p><b>SKILL.md</b> {en?r.added_rule:r.round===1?'重量冲突超过 35% 时沿用专家结果。':'混合菜品沿用专家结果。'}</p>
     <p><b>calibration.json</b> {t('重量 / 热量 / 蛋白质 / 脂肪 / 碳水','Weight / calories / protein / fat / carbs')}<br/>{data.baseline.alpha.join(' · ')}　→　{r.alpha.join(' · ')}</p>
     <p><b>aliases.json</b> {t('本轮没有新增别名。','No aliases added.')}</p>
     <p>{t('验收条件为 PMAE 至少下降 0.05 个百分点，异常回退率不高于 5%。训练图分三批，仅知识库排除当前批次。W2 曾在全部训练图上训练。','The gate requires at least 0.05 pp lower PMAE and at most 5% fallback. Only the knowledge base excluded the current partition. W2 was trained on all training images.')}</p>
-   </div>}
+   </div>
  </div>
 }
