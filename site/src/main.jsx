@@ -87,7 +87,14 @@ function App(){
  const [task,setTask]=useState(()=>[1,2,3].includes(+route.get('task'))?+route.get('task'):0)
  const [captionIdx,setCaptionIdx]=useState(()=>Math.max(0,window.DEMO_DATA.captions.findIndex(d=>d.id===+route.get('dish')))),[dishIdx,setDishIdx]=useState(0)
  const [method,setMethod]=useState(methodIndex)
+ const [resTask,setResTask]=useState(()=>[1,2,3].includes(+route.get('task'))?+route.get('task'):0)
  const t=(a,b)=>en?b:a
+ const activeTask=page==='playground'?task:page==='methods'?method:page==='results'?resTask:-1
+ const footerInfo=activeTask===0||activeTask===2
+  ?{name:'Food500Cap',split:t('共 24,815 张 · 训练集 17,889 / 验证集 1,988 / 测试集 4,938（官方 8:2 划分，训练集 9:1 拆出验证集）','24,815 images · Train 17,889 / Val 1,988 / Test 4,938 (official 8:2 split; 9:1 train/val)')}
+  :activeTask===1||activeTask===3
+   ?{name:'Nutrition5k',split:t('共 3,258 张 · 训练集 2,338 / 验证集 414 / 测试集 506（官方测试集 506 张，训练集 85:15 拆出验证集）','3,258 dishes · Train 2,338 / Val 414 / Test 506 (official 506 test; 85:15 train/val)')}
+   :{name:'Food500Cap  /  Nutrition5k',split:t('Food500Cap：17,889 / 1,988 / 4,938 · Nutrition5k：2,338 / 414 / 506','Food500Cap: 17,889 / 1,988 / 4,938 · Nutrition5k: 2,338 / 414 / 506')}
  useEffect(()=>{
    document.documentElement.lang=en?'en':'zh-CN'
    document.documentElement.dataset.theme=dark?'dark':'light'
@@ -125,10 +132,10 @@ function App(){
     <Playground {...{en,task,setTask,captionIdx,setCaptionIdx,dishIdx,setDishIdx}}/>
    </section>}
    {page==='methods'&&<Methods {...{en,method}} setMethod={i=>{setMethod(i);location.hash=methodIds[i]}}/>}
-   {page==='results'&&<Results en={en}/>}
+   {page==='results'&&<Results en={en} onTaskChange={setResTask}/>}
   </main>
   <footer className="wrap"><div><Logo/><p>{t('北京邮电大学 · 神经网络与深度学习课程设计','BUPT · Neural Networks & Deep Learning')}</p></div>
-  <div className="credits"><span>Food500Cap &nbsp; / &nbsp; Nutrition5k</span><p>{t('图像与标注来自对应数据集，仅用于课程演示。','Dataset samples and annotations for the course demonstration.')}</p></div>
+  <div className="credits"><span>{footerInfo.name}</span><p>{footerInfo.split}</p></div>
   <button onClick={()=>window.scrollTo(0,0)} className="top">{t('回到顶部','Back to top')}<ArrowUp size={16}/></button></footer>
  </>
 }

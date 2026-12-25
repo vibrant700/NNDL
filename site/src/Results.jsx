@@ -172,7 +172,7 @@ function csvLink(rows, cols) {
   return 'data:text/csv;charset=utf-8,' + encodeURIComponent(lines.map(line => line.join(',')).join('\r\n'))
 }
 
-export default function Results({ en }) {
+export default function Results({ en, onTaskChange }) {
   const initialTask = () => {
     const q = Number(new URLSearchParams(location.search).get('task'))
     return [0, 1, 2, 3].includes(q) ? q : 0
@@ -180,6 +180,7 @@ export default function Results({ en }) {
   const [task, setTask] = useState(initialTask)
   const [metricId, setMetricId] = useState(() => tasks[initialTask()].metric)
   const [delta, setDelta] = useState(false)
+  React.useEffect(() => { onTaskChange?.(task) }, [task])
   const current = tasks[task]
   const scores = window.DEMO_DATA.scores[current.id]
   const metrics = metricsFor(task, en)

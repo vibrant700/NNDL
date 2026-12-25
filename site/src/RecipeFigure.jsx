@@ -175,7 +175,7 @@ export default function RecipeFigure({en,initialMode=2}){
   [t('第 1–2 组：ViT + Transformer 基线与回归解耦','Groups 1–2: ViT + Transformer & Initial Decoupling'),t('对照第 1 组纯 JSON 拼数字与第 2 组双回归头解耦，验证连续数值头必要性','Contrasts Group 1 autoregressive JSON digits vs. Group 2 continuous dual heads')],
   [t('第 3–6 组：Qwen2.5-VL-3B 四组架构消融','Groups 3–6: Qwen2.5-VL-3B 2×2 Architecture Ablation'),t('纯 RGB 条件下交叉验证“QLoRA 微调”与“双回归头解耦”各自的净贡献','Pure-RGB 2×2 matrix isolating QLoRA recognition gains vs. dual-head regression')],
   [t('第 7 组：Qwen2.5-VL-3B + 相对深度 + 4-bit QLoRA 双回归头','Group 7: Qwen2.5-VL-3B + Depth + 4-bit QLoRA Dual Heads'),t('在第 6 组基础上加入相对深度 DepthAdapter，取得最高食材 F1 (0.5227) 与最低整盘 PMAE (24.05%)','Adds relative DepthAdapter on top of Group 6, achieving best F1 (0.5227) and lowest PMAE (24.05%)')],
-  [t('第 8 组：BF16 LoRA 全精度基座量化对照','Group 8: Native BF16 LoRA Quantization Control'),t('保持双回归头与相对深度不变，基座保留原生 BF16 精度以消除 4-bit 量化舍入误差','Identical dual-head & depth architecture with native BF16 frozen base weights')]
+  [t('第 8 组：Qwen2.5-VL-3B + 相对深度 + BF16 LoRA 双回归头','Group 8: Qwen2.5-VL-3B + Depth + BF16 LoRA Dual Heads'),t('保持双回归头与相对深度不变，基座保留原生 BF16 精度以消除 4-bit 量化舍入误差','Identical dual-head & depth architecture with native BF16 frozen base weights')]
  ]
  const deltas=[
   t('第 1→2 组跃升：双回归头将食材 F1 从 0.0776 拉至 0.3216，整盘总重 MAE 从 150.1 g 骤降至 39.8 g，根治了离散字符拼数字的灾难性误差。','G1→G2 jump: dual regression heads lift F1 from 0.0776 to 0.3216 and cut dish weight MAE from 150.1 g to 39.8 g.'),
