@@ -19,8 +19,8 @@ function GrpoImpl({en,composite,photo}){
   <Box x={20} y={54} w={226} h={98} tone="orange" size={14.5} subSize={12} title={t('Actor · 策略模型 π_{θ}','Actor · Policy π_{θ}')} sub={t('唯一可训练 · 仅解冻解码器','Trainable decoder · lr = 10^{-5}')}
    info={t('从监督训练基线初始化：冻结 ViT-B/16 特征与视觉投影层，仅解冻 Transformer 解码器参数 θ，使用 Adam (lr=1e-5) 更新。','Initialized from supervised baseline: freezes ViT-B/16 and visual projection; trains only the Transformer decoder parameters θ with Adam (lr=1e-5).')}/>
 
-  <Box x={20} y={174} w={226} h={98} tone="blue" dashed size={14.5} subSize={12} title="Reference · π_{ref}" sub={t('冻结深拷贝 · KL 锚点','Frozen copy · KL anchor')}
-   info={t('完整深拷贝一份初始监督基线解码器并全程冻结梯度，仅在更新阶段前向计算 log π_ref(y_t|y_<t, I)，防止策略偏离自然语言分布。','Frozen deep copy of the initial supervised decoder; runs forward passes only to compute log π_ref for the KL penalty.')}/>
+  <Box x={20} y={174} w={226} h={98} tone="blue" dashed size={14.5} subSize={11.5} title="Reference · π_{ref}" sub={t('冻结 ViT-B/16 + Transformer 基线','Frozen ViT-B/16 + Transformer')}
+   info={t('具体模型为任务一最优监督基线（ViT-B/16 + 2 层 Pre-LN Transformer 解码器）的完整冻结深拷贝：全程不更新参数，仅前向计算 log π_ref(y_t|y_<t, I) 作为 KL 约束锚点。','Frozen deep copy of the supervised ViT-B/16 + 2-layer Pre-LN Transformer baseline; runs forward passes only to compute log π_ref for the KL penalty.')}/>
 
   <Box x={20} y={294} w={226} h={108} tone="teal" size={14.5} subSize={12} title={t('Reward · 规则打分器','Reward · Rule Scorer')} sub={t('无神经网络 · 训练 IDF 词典','Deterministic · Train-set IDF')}
    info={t('不训练神经网络 Reward Model 也不建 Critic 价值头：启动时用 17,889 条训练参考预先拟合 IDF 词典，在线按精确规则给出每条候选句的标量奖励 R_i。','No neural reward model or Critic head: pre-fits IDF on 17,889 training captions and scores sampled captions deterministically.')}/>
@@ -86,7 +86,7 @@ export default function RlFigure({en,initialMode=1}){
  const photo=(window.DEMO_DATA.captions.find(x=>x.id===3782)||window.DEMO_DATA.captions[0]).image
  return <Figure {...{en,mode}} onMode={setMode}
   modes={[t('GRPO-1 · 单一奖励','GRPO-1 · Single'),t('GRPO-2 · 综合奖励','GRPO-2 · Composite')]}
-  title={mode?t('任务三强化学习 · GRPO 具体实现（综合奖励）','Task 3 · RL: GRPO Implementation (Composite Reward)'):t('任务三强化学习 · GRPO 具体实现（单一奖励）','Task 3 · RL: GRPO Implementation (Single Reward)')}
+  title={mode?t('GRPO 具体实现（综合奖励）','GRPO Implementation (Composite Reward)'):t('GRPO 具体实现（单一奖励）','GRPO Implementation (Single Reward)')}
   subtitle={t('Actor / Reference / 规则 Reward 三组件 · G=4 样例采样 · 组内优势构造 · 裁剪 KL 更新','Actor / Reference / Rule Reward · G=4 rollout example · Group advantage · Clipped KL update')}
   delta={mode
    ?t('综合奖励（GRPO-2）：在单句 CIDEr-D 外加入菜名命中、细节词 F1 与重复惩罚，取得最高 SPICE (17.97) 与 ROUGE-L (33.26)。','Composite reward (GRPO-2): adds dish hit, detail F1, and repetition penalty, achieving best SPICE (17.97) and ROUGE-L (33.26).')

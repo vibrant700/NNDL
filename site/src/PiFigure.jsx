@@ -148,7 +148,7 @@ export default function PiFigure({en,initialMode=0}){
  const t=(a,b)=>en?b:a
  return <Figure {...{en,mode}} onMode={setMode}
   modes={[t('单图决策流水线 (Pi-Loop)','Per-Dish Pipeline'),t('RSI 策略验证与回滚','RSI Gate & Rewind')]}
-  title={mode?t('任务三极限挑战 · 第 6 组：RSI 外置策略演化与验证回滚','Task 3 Challenge · Group 6: RSI Policy Gate & Rewind'):t('任务三极限挑战 · 第 6 组：Pi-Agent 工具调用与门控融合','Task 3 Challenge · Group 6: Pi-Agent Tool Loop & Gated Blend')}
+  title={mode?t('第 6 组：RSI 外置策略演化与验证回滚','Group 6: RSI Policy Gate & Rewind'):t('第 6 组：Pi-Agent 工具调用与门控融合','Group 6: Pi-Agent Tool Loop & Gated Blend')}
   height={452}
   legend={mode
    ?[['blue',t('冻结推理与工具','Frozen core & tools')],['purple',t('Workspace 候选','Workspace proposals')],['red',t('未达标回滚','Rejected & rewound')],['teal',t('外部验证器','External verifier')]]

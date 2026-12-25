@@ -68,7 +68,7 @@ export default function Methods({en,method,setMethod}){
   <div className="section-head"><h2>How it <em>works</em></h2><span>{t('四项任务的模型架构演进与智能体决策','Model architectures across all four tasks')}</span></div>
   <div className="tabs">{[ScanText,Leaf,Sparkles,Network].map((Icon,i)=><button key={i} style={{'--tab':tabColors[i]}} onClick={()=>setMethod(i)} aria-pressed={method===i}><Icon size={19}/><span>{tabNames[i]}</span></button>)}</div>
   {method===0&&<FigureStage key="m0" Component={CaptionFigure} en={en} pair={[2,3]}
-   pairLabels={[t('路线三 · CNN 7×7 网格 + Transformer','Route 3 · CNN 7×7 Grid + Transformer'),t('路线四 · ViT-B/16 + Transformer','Route 4 · ViT-B/16 + Transformer')]}/>}
+   pairLabels={[t('路线三 · CNN 空间网格 + Transformer','Route 3 · CNN Grid + Transformer'),t('路线四 · ViT-B/16 + Transformer','Route 4 · ViT-B/16 + Transformer')]}/>}
   {method===1&&<FigureStage key="m1" Component={RecipeFigure} en={en} pair={[2,3]}
    pairLabels={[t('第 7 组 · 4-bit QLoRA + 相对深度','Group 7 · 4-bit QLoRA + Depth'),t('第 8 组 · 原生 BF16 LoRA + 相对深度','Group 8 · Native BF16 LoRA + Depth')]}/>}
   {method===2&&<FigureStage key="m2" Component={RlFigure} en={en} pair={[0,1]}

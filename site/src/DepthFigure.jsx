@@ -135,11 +135,11 @@ export default function DepthFigure({en,initialMode=3}){
  const t=(a,b)=>en?b:a
  const photo=window.DEMO_DATA.dishes[1].image
  const titles=[
-  [t('任务三极限挑战 · 第 1 组：Qwen2.5-VL-7B 纯 RGB 基线 (W1)','Task 3 Challenge · Group 1: Qwen2.5-VL-7B Pure RGB Baseline (W1)'),t('冻结 32 层 ViT 与 Merger，仅训练 28 层语言 QLoRA 与整盘五项回归头','Freezes 32-layer ViT & Merger; trains 28-layer LLM QLoRA and 5-target global regression head')],
-  [t('任务三极限挑战 · 第 2 组：纯 RGB 续训对照','Task 3 Challenge · Group 2: Continued Pure-RGB Control'),t('从第 1 组第 5 轮出发按相同 4 轮预算续训纯 RGB，严格剥离多训轮数的收益','Continues training W1 for 4 pure-RGB epochs to isolate training-budget effects from geometry')],
-  [t('任务三极限挑战 · 第 3 组：相对深度全局向量注入','Task 3 Challenge · Group 3: Relative Depth Global Injection'),t('V2 Small 预测深度经逐图 [p2, p98] 归一化后，由 DepthAdapter 注入提示词末位','Depth Anything V2 Small [p2, p98] normalized depth projected into final prompt position')],
-  [t('任务三极限挑战 · 第 4 组：DA3 绝对深度全局注入（胜出专家 W2）','Task 3 Challenge · Group 4: DA3 Metric Depth Injection (Expert W2)'),t('领域微调 DA3 米制深度按训练集固定统计量标准化，保留跨餐盘真实物理高度尺度','Domain-tuned DA3 metric depth standardized by fixed training stats, preserving cross-plate physical scale')],
-  [t('任务三极限挑战 · 第 5 组：SAM 前景 + 盘面空间体积双路融合','Task 3 Challenge · Group 5: SAM + Support-Plane Spatial Volume Fusion'),t('沿用相同 7B 主干，将几何注入改为逐 Patch 局部体积，并增加总体积线性旁路','Same 7B backbone; shifts geometry to per-patch cm³ volume injection plus a total-volume bypass')]
+  [t('第 1 组：Qwen2.5-VL-7B 纯 RGB 基线 (W1)','Group 1: Qwen2.5-VL-7B Pure RGB Baseline (W1)'),t('冻结 32 层 ViT 与 Merger，仅训练 28 层语言 QLoRA 与整盘五项回归头','Freezes 32-layer ViT & Merger; trains 28-layer LLM QLoRA and 5-target global regression head')],
+  [t('第 2 组：纯 RGB 续训对照','Group 2: Continued Pure-RGB Control'),t('从第 1 组第 5 轮出发按相同 4 轮预算续训纯 RGB，严格剥离多训轮数的收益','Continues training W1 for 4 pure-RGB epochs to isolate training-budget effects from geometry')],
+  [t('第 3 组：相对深度全局向量注入','Group 3: Relative Depth Global Injection'),t('V2 Small 预测深度经逐图 [p2, p98] 归一化后，由 DepthAdapter 注入提示词末位','Depth Anything V2 Small [p2, p98] normalized depth projected into final prompt position')],
+  [t('第 4 组：DA3 绝对深度全局注入 (专家 W2)','Group 4: DA3 Metric Depth Injection (Expert W2)'),t('领域微调 DA3 米制深度按训练集固定统计量标准化，保留跨餐盘真实物理高度尺度','Domain-tuned DA3 metric depth standardized by fixed training stats, preserving cross-plate physical scale')],
+  [t('第 5 组：SAM 前景 + 盘面空间体积双路融合','Group 5: SAM + Support-Plane Spatial Volume Fusion'),t('沿用相同 7B 主干，将几何注入改为逐 Patch 局部体积，并增加总体积线性旁路','Same 7B backbone; shifts geometry to per-patch cm³ volume injection plus a total-volume bypass')]
  ]
  const deltas=[
   t('第 1 组起点基线：测试平均 PMAE 23.8396%（重量 MAE 30.324 g），确立冻结 7B 视觉塔的共同初始化起点 W1。','Group 1 baseline: 23.8396% test PMAE; establishes shared frozen-vision checkpoint W1.'),

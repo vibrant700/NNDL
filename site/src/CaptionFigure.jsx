@@ -186,10 +186,10 @@ export default function CaptionFigure({en,initialMode=2}){
  const t=(a,b)=>en?b:a
  const photo=window.DEMO_DATA.captions[0].image
  const titles=[
-  [t('任务一 · 路线一：ResNet-101 全局特征 + GRU','Task 1 · Route 1: ResNet-101 + GRU'),t('ResNet-101 全局池化单向量初始化 GRU，结构紧凑但丢失空间网格','Global average pooled CNN vector initializes a recurrent GRU decoder')],
-  [t('任务一 · 路线二：7×7 空间网格 + 自注意力 + GRU','Task 1 · Route 2: 7×7 Grid + Self-Attention + GRU'),t('保留 49 个局部视觉区域，解码每步动态加权聚焦对应食材位置','49 spatial grid cells contextualized by self-attention and attended per step')],
-  [t('任务一 · 路线三：ResNet-101 7×7 网格 + Transformer 解码器','Task 1 · Route 3: ResNet-101 7×7 Grid + Transformer'),t('编码后 3D 网格记忆广播至每个词位，因果掩码实现并行训练与长程交互','Encoded 49-cell visual memory broadcast via cross-attention to unrolled causal token slots')],
-  [t('任务一 · 路线四：ViT-B/16 + Transformer（任务一最优）','Task 1 · Route 4: ViT-B/16 + Transformer (Best)'),t('用 196 个全局自注意力 Patch 替代 CNN 49 网格，全项指标领先三条 CNN 路线','Replaces 49 CNN cells with 196 ViT-B/16 global patch tokens, winning all caption metrics')]
+  [t('路线一：ResNet-101 全局特征 + GRU','Route 1: ResNet-101 + GRU'),t('ResNet-101 全局池化单向量初始化 GRU，结构紧凑但丢失空间网格','Global average pooled CNN vector initializes a recurrent GRU decoder')],
+  [t('路线二：空间网格 + 自注意力 + GRU','Route 2: Spatial Grid + Self-Attention + GRU'),t('保留 49 个局部视觉区域，解码每步动态加权聚焦对应食材位置','49 spatial grid cells contextualized by self-attention and attended per step')],
+  [t('路线三：ResNet-101 空间网格 + Transformer 解码器','Route 3: ResNet-101 Spatial Grid + Transformer'),t('编码后 3D 网格记忆广播至每个词位，因果掩码实现并行训练与长程交互','Encoded 49-cell visual memory broadcast via cross-attention to unrolled causal token slots')],
+  [t('路线四：ViT-B/16 + Transformer','Route 4: ViT-B/16 + Transformer'),t('用 196 个全局自注意力 Patch 替代 CNN 49 网格，全项指标领先三条 CNN 路线','Replaces 49 CNN cells with 196 ViT-B/16 global patch tokens, winning all caption metrics')]
  ]
  const deltas=[
   t('路线一基准（CIDEr-D 40.32）：整图压缩为单向量 h₀，无局部区域重聚焦能力，长句后半段易退化为高频模板。','Route 1 baseline (CIDEr-D 40.32): whole image collapsed into one vector h₀ without spatial re-attending.'),

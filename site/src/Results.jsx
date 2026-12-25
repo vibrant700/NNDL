@@ -145,11 +145,11 @@ function scaleFor(values, delta) {
   return { span, ticks }
 }
 
-// White to deep emerald-green gradient from weaker (white) to best (deep green)
+// Light-slate to deep emerald-green gradient on white background
 const stops = [
-  [238, 244, 255], // 0.00: crisp white
-  [167, 243, 208], // 0.35: pale mint
-  [45, 206, 146],  // 0.70: vibrant green
+  [203, 213, 225], // 0.00: crisp light slate (clearly visible on white)
+  [134, 239, 172], // 0.35: soft mint green
+  [34, 197, 94],   // 0.70: vibrant green
   [5, 150, 105]    // 1.00: deep emerald green
 ]
 function rankColor(t) {
