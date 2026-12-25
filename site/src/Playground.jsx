@@ -91,7 +91,7 @@ function Captions({ en, item, rl }) {
       }
     : {
         R1: 'ResNet-101 + GRU',
-        R2: en ? 'ResNet-101 Grid Attn + GRU' : 'ResNet-101 空间注意力 + GRU',
+        R2: en ? 'ResNet-101 + Self-Attn + GRU' : 'ResNet-101 + 自注意力 + GRU',
         R3: 'ResNet-101 + Transformer',
         R4: 'ViT-B/16 + Transformer',
         R5: 'ViT-B/16 + Transformer · Optuna'

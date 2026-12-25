@@ -7,7 +7,7 @@ const tasks = [
     id: 'task1', name: ['任务一', 'Task 1'], dataset: 'Food500Cap', n: '4,938', metric: 'all_text',
     models: [
       ['R1', 'ResNet-101 + GRU', 'ResNet-101 + GRU'],
-      ['R2', '7×7 空间注意力 + GRU', '7×7 Spatial Attn + GRU'],
+      ['R2', 'ResNet-101 + 自注意力 + GRU', 'ResNet-101 + Self-Attn + GRU'],
       ['R3', 'ResNet-101 + Transformer', 'ResNet-101 + Transformer'],
       ['R4', 'ViT-B/16 + Transformer', 'ViT-B/16 + Transformer'],
       ['R5', 'ViT-B/16 + Transformer · Optuna', 'ViT-B/16 + Transformer · Optuna']

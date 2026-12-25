@@ -26,9 +26,10 @@ function Inference({en}){
    info={t('冻结的第 4 组绝对深度模型（测试 PMAE 23.4558%）预测整盘五项初始值 e，作为默认基准输出。','Frozen Group 4 metric-depth regressor (23.4558% PMAE) computes the baseline vector e as the default prediction.')}/>
   <Pill x={44} y={376} w={160} h={30} tone="gray" size={12} text={t('基线初值','Baseline anchor')}/>
 
-  {/* Photo feeds Step 2 Qwen; W2 baseline e routes cleanly along bottom gutter y=438 directly into Step 4 output box */}
+  {/* Photo feeds Step 2 Qwen; W2 baseline e routes as solid blue line into both Step 4 decision boxes (keep_expert & blend) */}
   <Line d="M200 176 H276" tone="blue"/>
-  <Line d="M224 317 H250 V438 H1060 V410" tone="blue" dashed/>
+  <Line d="M224 317 H250 V438 H1186 V274 H1176" tone="blue"/>
+  <Line d="M1186 274 V164 H1176" tone="blue"/>
 
   {/* Step 2: Qwen semantic component -> sequential 3-tool recipe calculation */}
   <Line d="M445 64 V80" tone="purple" dashed/>
@@ -71,7 +72,7 @@ function Inference({en}){
    info={t('347 张测试图未通过校验，沿用第 4 组专家预测值 e，测试集异常回退率为 0%。','347/506 test dishes fail checks and keep W2 intact (0% fallback rate).')}/>
   <Box x={944} y={228} w={232} h={92} tone="orange" size={14.5} title={t('全部校验通过 (159 / 506)','All checks pass (159/506)')} sub="ŷ = (1 − α) e + α r   (α = 0.12)"
    info={t('仅对 159 张高置信餐盘执行残差融合（α=0.12），其中 105 张误差下降，并记录完整 JSONL 轨迹。','Blends only the 159 validated dishes with α=0.12 toward recipe r (105 improved), logging full JSONL traces.')}/>
-  <Line d="M1060 208 V228" tone="gray" dashed arrow={false}/>
+  <Line d="M944 190 H934 V377 H944" tone="gray"/>
   <Line d="M1060 320 V344" tone="orange"/>
   <Box x={944} y={344} w={232} h={66} tone="navy" size={14.5} title={t('最终五项整盘预测','Final 5 plate totals')} sub={t('总重量 · 热量 · 蛋白质 · 脂肪 · 碳水','Mass · Calories · Macros')}
    info={t('相比第 4 组 W2 (23.4558%)，第 6 组 Pi-Agent 五项指标均有改善，测试平均 PMAE 降至 23.3585%。','Improves all five targets over Group 4 W2 (23.4558% → 23.3585% mean PMAE).')}/>
