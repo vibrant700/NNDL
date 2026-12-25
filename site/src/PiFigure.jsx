@@ -32,18 +32,18 @@ function Inference({en}){
 
   {/* Step 2: Qwen semantic component -> sequential 3-tool recipe calculation */}
   <Line d="M445 64 V80" tone="purple" dashed/>
-  <Box x={276} y={120} w={338} h={64} tone="navy" size={15} title="Pi-Core · Qwen2.5-VL-7B" sub={t('识别食材与体积占比 · 调用工具计算','Predicts foods & volume shares · Calls tools')}
-   info={t('由 312-token 精简提示词驱动的状态机（单图 ≤7 步）：Qwen 仅输出食材名称与相对体积占比，数值汇总全部交由下方确定性工具完成。','312-token fixed loop (≤7 steps/dish): Qwen only identifies foods and volume shares while deterministic tools perform all numerical calculation.')}/>
+  <Box x={276} y={120} w={338} h={64} tone="navy" size={15} title="Pi-Core · Qwen2.5-VL-7B" sub={t('输出食材与体积占比  →  s_{k}','Outputs foods & volume shares → s_{k}')}
+   info={t('由 312-token 精简提示词驱动的状态机（单图 ≤7 步）：Qwen 仅输出食材名称与相对体积占比 s_k，数值汇总全部交由下方确定性工具完成。','312-token fixed loop (≤7 steps/dish): Qwen only identifies foods and volume shares s_k while deterministic tools perform all numerical calculation.')}/>
   <Line d="M445 184 V206" tone="teal"/>
 
-  <Box x={276} y={206} w={338} h={52} tone="teal" size={14} subSize={12} title="1. inspect_geometry" sub={t('读取 SAM+DA3 缓存 → 整盘体积 V (cm³)','SAM + DA3 cache → plate volume V (cm³)')}
-   info={t('首步自动执行：返回食物前景掩码分数、RANSAC 盘面内点率及盘面以上总体积 V (cm³)。','Runs first automatically: returns SAM mask score, RANSAC plane inlier ratio, and plate volume V (cm³).')}/>
+  <Box x={276} y={206} w={338} h={52} tone="teal" size={14} subSize={12.5} title="1. inspect_geometry" sub={t('输出整盘体积  →  V (cm^{3})','Outputs plate volume → V (cm^{3})')}
+   info={t('首步自动执行：读取 SAM+DA3 几何缓存，返回掩码分数、盘面内点率及盘面以上总体积 V (cm³)。','Runs first automatically: reads SAM+DA3 cache and returns mask score, plane inlier ratio, and plate volume V (cm³).')}/>
   <Line d="M445 258 V276" tone="teal"/>
-  <Box x={276} y={276} w={338} h={52} tone="teal" size={14} subSize={12} title="2. lookup_foods" sub={t('查询训练集知识库 → 表观密度 ρ 与营养表','Training KB → apparent density ρ & macros')}
-   info={t('经 aliases.json 归一食材名，检索训练集统计的 167 种营养档案与 83 种拟合密度（未命中允许重试 1 次）。','Queries training-only KB (167 nutrient profiles, 83 fitted densities) via aliases.json (at most 1 retry).')}/>
+  <Box x={276} y={276} w={338} h={52} tone="teal" size={14} subSize={12.5} title="2. lookup_foods" sub={t('查库输出密度与营养  →  ρ_{k}, u_{k}','Queries KB → density ρ_{k}, nutrition u_{k}')}
+   info={t('经 aliases.json 归一食材名，从训练集知识库查出每种食材的表观密度 ρ_k 与单位营养向量 u_k（未命中允许重试 1 次）。','Queries training-only KB via aliases.json for apparent density ρ_k and per-gram nutrition vector u_k (at most 1 retry).')}/>
   <Line d="M445 328 V346" tone="teal"/>
-  <Box x={276} y={346} w={338} h={62} tone="teal" size={14} subSize={12.5} title="3. check_recipe" sub="m_{k} = V · s_{k} · ρ_{k}  →  r ∈ ℝ^{5}"
-   info={t('确定性计算：各食材克数 = 总体积 × 体积占比 × 表观密度，再按每 100g 营养表累加得到整盘配方估算值 r。','Deterministic formula: item grams = V × share × ρ, summed via per-100g profiles into recipe estimate r.')}/>
+  <Box x={276} y={346} w={338} h={62} tone="teal" size={14} subSize={12.5} title="3. check_recipe" sub="r = ∑_{k} (V · s_{k} · ρ_{k}) · u_{k} ∈ ℝ^{5}"
+   info={t('确定性汇总：先算各食材重量 m_k = V · s_k · ρ_k，再乘以单位营养向量 u_k 求和得到整盘估算向量 r ∈ ℝ⁵。','Deterministic aggregation: computes item mass m_k = V · s_k · ρ_k and sums with u_k to get plate vector r ∈ ℝ⁵.')}/>
 
   {/* Step 2 -> Step 3 */}
   <Line d="M614 377 H640 V260 H666" tone="teal"/>
