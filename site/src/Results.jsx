@@ -254,22 +254,18 @@ export default function Results({ en, onTaskChange }) {
             if (i !== task) {setTask(i); setMetricId(t.metric); setDelta(false)}
           }}>{t.name[lang]}</button>)}
         </div>
-        <div className="res-filters">
-          {metrics.length > 1 && <label className="res-select">
-            <select aria-label={en ? 'Metric' : '评价指标'} value={metric.id} onChange={e=>setMetricId(e.target.value)}>
-              {metrics.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
-            </select>
-            <ChevronDown size={15} aria-hidden="true" />
-          </label>}
-          <button className="res-delta" aria-pressed={delta} onClick={()=>setDelta(x=>!x)}>
-            <span className="res-switch" aria-hidden="true" />
-            {en ? 'Δ vs ' : '对比基线 '}{badge(baseline)}
-          </button>
-        </div>
+        {!quickPills && <button className="res-delta" aria-pressed={delta} onClick={()=>setDelta(x=>!x)}>
+          <span className="res-switch" aria-hidden="true" />
+          {en ? 'Δ vs ' : '对比基线 '}{badge(baseline)}
+        </button>}
       </div>
 
       {quickPills && <div className="res-quick" role="group" aria-label={en ? 'Metric view' : '切换指标视图'}>
         {quickPills.map(([id, label]) => <button key={id} aria-pressed={metric.id === id} onClick={() => setMetricId(id)}>{label}</button>)}
+        <button className="res-delta" aria-pressed={delta} onClick={()=>setDelta(x=>!x)}>
+          <span className="res-switch" aria-hidden="true" />
+          {en ? 'Δ vs ' : '对比基线 '}{badge(baseline)}
+        </button>
       </div>}
 
       <div className="res-meta">

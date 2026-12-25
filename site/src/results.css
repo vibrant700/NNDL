@@ -32,7 +32,7 @@
 .res-head h2 em { color: var(--res-accent); font-weight: inherit; transition: color .3s; }
 .res-head a { gap: 8px; color: #475569; text-decoration: none; font-size: 14px; white-space: nowrap; }
 .res-head a:hover { color: var(--res-accent); }
-.res-toolbar { gap: 18px; flex-wrap: wrap; margin: 28px 0 24px; }
+.res-toolbar { gap: 18px; flex-wrap: wrap; margin: 28px 0 24px; justify-content: flex-start; }
 .res-tabs, .res-select { border-radius: 28px; border: 1px solid #cbd5e1; background: #f8fafc; }
 .res-tabs { padding: 4px; flex-wrap: wrap; gap: 2px; }
 .res-tabs button {
@@ -60,7 +60,10 @@
 .res-meta { margin-bottom: 24px; color: var(--res-mute); gap: 8px; font-size: 13px; }
 .res-meta strong { color: #0f172a; font-weight: 600; }
 .res-direction { gap: 4px; margin-left: auto; }
-.res-quick { display: flex; flex-wrap: wrap; gap: 8px; margin: -6px 0 22px; }
+.res-quick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: -6px 0 22px; }
+.res-quick .res-delta { margin-left: 10px; border: 0; background: transparent; padding: 4px 6px; min-height: 32px; color: #334155; }
+.res-quick .res-delta:hover { background: transparent; color: #0f172a; }
+.res-quick .res-delta[aria-pressed="true"] { background: transparent; border-color: transparent; color: var(--res-accent); }
 .res-quick button {
   font-size: 13px; font-weight: 530; padding: 6px 14px; border-radius: 999px;
   border: 1px solid #cbd5e1; color: #475569; background: #f8fafc;
