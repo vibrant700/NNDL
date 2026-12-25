@@ -6,6 +6,7 @@ import Playground from './Playground.jsx'
 import Methods from './Methods.jsx'
 import Results from './Results.jsx'
 import Ink from './Ink.jsx'
+import EyeAtlas from './EyeAtlas.jsx'
 import './pages.css'
 const github='https://github.com/vibrant700/NNDL'
 const names=['Overview','Playground','Methods','Results']
@@ -118,12 +119,8 @@ function App(){
       <h1>Beyond <em>the</em> Plate</h1>
       <p className="hero-sub">From Visual Perception to Nutritional Understanding</p>
       <p className="lead">{t('从任务一图像描述、任务二食材预测，到任务三强化学习与整盘营养极限挑战。','From food captioning and ingredient analysis to GRPO reinforcement learning and plate-level nutrition.')}</p>
-      <div className="ctas">
-       <a className="action" href="./playground.html">{t('探索样例','Explore demo')}<ArrowRight size={17}/></a>
-       <a className="action secondary" href="./methods.html#trace"><Workflow size={17}/>{t('查看 Agent 轨迹','Agent traces')}</a>
-      </div>
      </div>
-     <Plates en={en}/>
+     <EyeAtlas en={en} taskLabels={taskLabels} colors={colors}/>
     </div>
    </section>}
    {page==='playground'&&<section id="playground" className="wrap block" style={{'--accent':colors[task]}}>
