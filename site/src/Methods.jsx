@@ -30,9 +30,9 @@ function FigureStage({Component,pair,pairLabels,en,id,extraAction,isPi}){
    <div className="fg-bar">
     <div><MousePointerClick size={16}/>{t('点击模块查看原理，可切换路线或放大细看','Select a module for details or expand the diagram')}</div>
     <div>{extraAction}
-    <button className="fg-btn" aria-pressed={compare} onClick={()=>setCompare(!compare)}><Columns2 size={16}/>{compare?t('单图查看','Single view'):isPi?t('并排查看','Side by side'):t('并排对比','Compare')}</button></div>
+    {pair&&<button className="fg-btn" aria-pressed={compare} onClick={()=>setCompare(!compare)}><Columns2 size={16}/>{compare?t('单图查看','Single view'):isPi?t('并排查看','Side by side'):t('并排对比','Compare')}</button>}</div>
    </div>
-   {compare?<div className="fg-split">
+   {compare&&pair?<div className="fg-split">
      {pair.map((initialMode,i)=><div key={i} style={{minWidth:0}}><div className="fg-split-label"><b>{i?'B':'A'}</b>{pairLabels[i]}</div><Component {...{en,initialMode}}/></div>)}
    </div>:<Component en={en}/>}
  </div>
@@ -79,9 +79,8 @@ export default function Methods({en,method,setMethod}){
     pairLabels={[t('第 4 组 · DA3 绝对深度 (专家 W2)','Group 4 · DA3 Metric Depth (W2)'),t('第 5 组 · SAM + 空间体积双路融合','Group 5 · SAM + Spatial Volume')]}/>
    <div style={{marginTop:42}}>
     {data?<>
-     <FigureStage key="m3-pi" id="agent" Component={PiFigure} en={en} pair={[0,1]} isPi
-      extraAction={<a className="fg-btn" href="#trace"><ArrowDown size={15}/>{t('逐图回放','Traces')}</a>}
-      pairLabels={[t('单图受控工具调用环 (Pi-Core + 4 Tools)','Per-Dish Tool Loop (Pi-Core + 4 Tools)'),t('RSI 策略版本树与外部验证器','RSI Policy Tree & Verifier')]}/>
+     <FigureStage key="m3-pi" id="agent" Component={PiFigure} en={en}
+      extraAction={<a className="fg-btn" href="#trace"><ArrowDown size={15}/>{t('逐图回放','Traces')}</a>}/>
      <Explorer data={data} en={en}/>
     </>:err?<button className="action" onClick={load}>{t('重新读取训练记录','Reload traces')}</button>:<p role="status">{t('读取本地训练记录…','Loading training records…')}</p>}
    </div>

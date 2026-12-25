@@ -78,88 +78,15 @@ function Inference({en}){
  </>
 }
 
-function Policy({en}){
+function Policy(){ return null }
+
+export default function PiFigure({en}){
  const t=(a,b)=>en?b:a
- const data=window.PI_DATA
- const rounds=data?.rounds||[]
- // Mirrors Inference's exact 2-tier architecture:
- // TOP tier  (y=6..182):  External Workspace layer (the ONLY mutable layer in RSI -> tree.jsonl)
- // BOTTOM tier (y=198..444): Frozen execution engine (same Pi-Core+W2+Tools) -> Batch Proposer -> External Verifier
- return <>
-  {/* TOP TIER: Mutable External Workspace (aligns with Inference's top Workspace bar) */}
-  <Panel x={6} y={6} w={1188} h={176} dashed title={t('外置策略层  Workspace 版本树 (tree.jsonl · RSI 唯一可更新层)','External Policy Layer · Workspace Tree (tree.jsonl · Only Mutable Layer)')} badge={t('三轮均回滚至 v0','All 3 rewound to v0')}/>
-
-  <Box x={24} y={52} w={218} h={108} tone="navy" size={15} subSize={12} title="Root · v0" sub="α = 0.12 · SKILL = ∅"
-   info={t('初始父版本 v0：五项融合权重均为 0.12，SKILL.md 无附加约束。由于后续候选均未通过门控，v1、v2、v3 全部从 v0 独立分支。','Initial root policy v0 (uniform α=0.12, empty SKILL.md). Because no child passed the gate, v1–v3 all fork independently from v0.')}>
-   <Pill x={46} y={128} w={174} h={22} tone="purple" size={11} text={t('最终保留版本','Final active version')}/>
-  </Box>
-
-  {/* Horizontal 3-branch star fork from v0 -> v1 / v2 / v3 */}
-  <Line d="M242 106 H274 V68 H298" tone="purple"/>
-  <Line d="M274 106 H298" tone="purple"/>
-  <Line d="M274 106 V144 H298" tone="purple"/>
-
-  {rounds.map((r,i)=>{
-   const y=68+38*i
-   const rule=i===0?t('规则：重量偏差 >35% 沿用 W2','Rule: mass conflict >35% → W2'):t('规则：多食材混合盘沿用 W2','Rule: mixed plate → W2')
-   const diff=(r.gate_pmae-data.baseline.gate_pmae).toFixed(4)
-   return <React.Fragment key={r.version}>
-    <Box x={298} y={y-16} w={512} h={32} tone="purple" size={12.5}
-     title={`${r.version} ← v0  ·  ${rule}  ·  α = [${r.alpha.map(a=>a.toFixed(2)).join(', ')}]`}
-     info={t(`第 ${r.round} 轮候选 (${r.version})：汇总本批 ${r.eligible}/${r.n_train} 张可校准样本，分别搜索五项融合权重 α 并生成一条 SKILL.md 候选规则。`,`Round ${r.round} (${r.version}): fits per-target α on ${r.eligible}/${r.n_train} eligible dishes and proposes one SKILL.md rule.`)}/>
-    <Line d={`M810 ${y} H848`} tone="purple"/>
-    <Box x={848} y={y-16} w={328} h={32} tone="red" size={12.5}
-     title={t(`96 图验证 +${diff} pp  →  拒绝 · 回滚 v0`,`96-dish gate +${diff} pp  →  Rewind to v0`)}
-     info={t(`独立验证进程 verifier.py 在固定 96 张验证图重放：PMAE 由 26.8817% 升至 ${r.gate_pmae.toFixed(4)}% (+${diff} pp)，未达门控阈值，自动回滚至 v0。`,`verifier.py replay on 96 validation dishes: PMAE rose from 26.8817% to ${r.gate_pmae.toFixed(4)}% (+${diff} pp), triggering rewind to v0.`)}/>
-   </React.Fragment>
-  })}
-
-  {/* BOTTOM TIER: Aligns 1-to-1 with Inference's execution pipeline (frozen) + RSI feedback loop */}
-  <Panel x={6} y={204} w={374} h={238} title={t('①  冻结推理流程（同单图 Pi-Agent）','①  Frozen inference (same Pi-Agent)')} badge={t('权重与代码冻结','Frozen weights')}/>
-  <Panel x={398} y={204} w={374} h={238} title={t('②  批次残差统计与候选生成','②  Batch residual proposer')} badge="feedback.py"/>
-  <Panel x={790} y={204} w={404} h={238} title={t('③  独立验证集重放与裁决','③  External verifier & gate')} badge="verifier.py"/>
-
-  {/* Box 1: Frozen Pi-Agent running 2,338 dishes */}
-  <Line d="M133 182 V204" tone="purple" dashed/>
-  <Box x={24} y={250} w={338} h={74} tone="blue" size={14.5} subSize={12} title="W2 + Pi-Core (312 tok) + 4 Tools" sub={t('与单图推理架构一致 · 全程不改权重','Identical to per-dish loop · Frozen')}
-   info={t('RSI 阶段直接复用相同的冻结推理流程，不微调 7B 权重，也不修改工具代码。','Reuses the exact frozen per-dish pipeline without mutating LLM weights or tool code.')}/>
-  <Line d="M193 324 V348" tone="blue"/>
-  <Box x={24} y={348} w={338} h={74} tone="gray" size={14} subSize={12} title={t('分 3 批运行 2,338 张训练图','Run 3 batches (2,338 dishes)')} sub={t('780 / 779 / 779 张 → 记录 JSONL 轨迹','780 / 779 / 779 → JSONL traces')}
-   info={t('每张图独立输出 JSONL 轨迹（含 W2 初值、工具返回值与融合候选），按批次汇总而不按单图噪声实时更新。','Logs per-dish JSONL trajectories across 3 partitions; aggregates by batch rather than single-dish noise.')}/>
-
-  {/* Box 2: Batch proposer -> writes upward to Workspace candidates */}
-  <Line d="M362 385 H389 V288 H416" tone="gray"/>
-  <Box x={416} y={250} w={338} h={74} tone="orange" size={14} subSize={12} title={t('统计可校准样本残差','Aggregate batch residuals')} sub={t('网格搜索五项权重 α · 归纳高误差模式','Grid-search α ∈ ℝ^{5} · Mine error patterns')}
-   info={t('仅对通过三重校验的样本统计残差，分别搜索五项融合权重 α，并归纳高频误差盘型写入 SKILL.md 候选。','Aggregates validated dishes in the batch to search per-target α and extract high-error patterns for SKILL.md.')}/>
-  <Line d="M585 324 V348" tone="orange"/>
-  <Box x={416} y={348} w={338} h={74} tone="purple" size={14} subSize={12} title={t('生成新 Workspace 分支','Propose new Workspace branch')} sub="v0 → v1 / v2 / v3  (SKILL + α)"
-   info={t('将候选规则与权重写成新的外置版本分支提交验证，不覆盖父版本 v0。','Writes candidate config files as a new tree branch without overwriting parent v0.')}/>
-  <Line d="M585 204 V182" tone="purple"/>
-
-  {/* Box 3: External Verifier -> replays & judges upward */}
-  <Line d="M754 385 H781 V288 H808" tone="purple"/>
-  <Box x={808} y={250} w={368} h={74} tone="teal" size={14} subSize={12} title={t('96 张独立验证图 · 确定性重放','96 held-out dishes · Exact replay')} sub={t('离线复算工具公式与融合结果','Replays tool math & blend formula')}
-   info={t('独立进程 verifier.py 重新核验每条轨迹与五项融合计算，确保结果可复现且无格式异常。','Out-of-process verifier.py recomputes every tool step and checks numeric consistency.')}/>
-  <Line d="M992 324 V348" tone="teal"/>
-  <Box x={808} y={348} w={368} h={74} tone="orange" size={14} subSize={12} title={t('配对验证门控 → 晋升或回滚','Paired gate → Promote or Rewind')} sub="ΔPMAE ≤ −0.05 pp  &  Fallback ≤ 5%"
-   info={t('三轮候选均未达标，全部自动回滚至 v0，避免训练集过拟合，最终冻结 v0 用于 506 张测试集。','All 3 proposals failed the paired threshold and rewound to v0, preventing overfitting before testing on 506 dishes.')}/>
-  <Line d="M992 204 V182" tone="red"/>
- </>
-}
-
-export default function PiFigure({en,initialMode=0}){
- const [mode,setMode]=useState(initialMode)
- const t=(a,b)=>en?b:a
- return <Figure {...{en,mode}} onMode={setMode}
-  modes={[t('单图决策流水线 (Pi-Loop)','Per-Dish Pipeline'),t('RSI 策略验证与回滚','RSI Gate & Rewind')]}
-  title={mode?t('第 6 组：RSI 外置策略演化与验证回滚','Group 6: RSI Policy Gate & Rewind'):t('第 6 组：Pi-Agent 工具调用与门控融合','Group 6: Pi-Agent Tool Loop & Gated Blend')}
+ return <Figure en={en}
+  title={t('第 6 组：Pi-Agent 工具调用与门控融合','Group 6: Pi-Agent Tool Loop & Gated Blend')}
   height={452}
-  legend={mode
-   ?[['blue',t('冻结推理与工具','Frozen core & tools')],['purple',t('Workspace 候选','Workspace proposals')],['red',t('未达标回滚','Rejected & rewound')],['teal',t('外部验证器','External verifier')]]
-   :[['blue',t('W2 基线预测','W2 baseline path')],['teal',t('确定性计算工具','Deterministic tools')],['red',t('三重条件校验','3 validity checks')],['orange',t('残差融合输出','Residual blend')],['purple',t('外置策略配置','External policy')]]}
-  intro={mode
-   ?t('点选 v1–v3 候选或红色回滚节点查看每轮搜索权重与 96 图验证差值。','Click v1–v3 candidates or red rewind boxes to inspect searched α weights and 96-dish gate deltas.')
-   :t('按 ①→②→③→④ 从左到右阅读：W2 输出基线初值 e，Qwen 经 3 个工具计算配方值 r，通过三重校验后按 α=0.12 融合；下方可回放 2,338 条轨迹。','Read left to right (①→④): W2 computes baseline e, Qwen runs 3 deterministic tools for recipe r, and validated dishes blend with α=0.12.')}>
-  {mode?<Policy en={en}/>:<Inference en={en}/>}
+  legend={[['blue',t('W2 基线预测','W2 baseline path')],['teal',t('确定性计算工具','Deterministic tools')],['red',t('三重条件校验','3 validity checks')],['orange',t('残差融合输出','Residual blend')],['purple',t('外置策略配置','External policy')]]}
+  intro={t('按 ①→②→③→④ 从左到右阅读：W2 输出基线初值 e，Qwen 经 3 个工具计算配方值 r，通过三重校验后按 α=0.12 融合；下方可回放 2,338 条轨迹。','Read left to right (①→④): W2 computes baseline e, Qwen runs 3 deterministic tools for recipe r, and validated dishes blend with α=0.12.')}>
+  <Inference en={en}/>
  </Figure>
 }
