@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { ArrowDown, ArrowUp, ChevronDown, Download, Info } from 'lucide-react'
+import { LOSS_CURVES } from './lossData.js'
 import './results.css'
 
 const tasks = [
@@ -346,6 +347,92 @@ export default function Results({ en, onTaskChange }) {
         </span>
         <p><Info size={15} />{current.note[lang]}</p>
       </div>
+
+      <LossPanel taskId={current.id} en={en} />
     </div>
   </section>
+}
+
+function LossChart({ title, yLabel, series, field, focus, setFocus, digits = 2 }) {
+  const [tip, setTip] = useState(null)
+  const pts = series.flatMap(s => s[field] || [])
+  if (!pts.length) return null
+  const xs = pts.map(p => p[0])
+  const ys = pts.map(p => p[1])
+  const minX = Math.min(...xs), maxX = Math.max(...xs)
+  const rawMinY = Math.min(...ys), rawMaxY = Math.max(...ys)
+  const padY = (rawMaxY - rawMinY || 1) * 0.1
+  const minY = rawMinY >= 0 ? Math.max(0, rawMinY - padY) : rawMinY - padY
+  const maxY = rawMaxY + padY
+  const W = 520, H = 228, L = 52, R = 18, T = 16, B = 32
+  const sx = x => L + ((x - minX) / Math.max(maxX - minX, 1)) * (W - L - R)
+  const sy = y => H - B - ((y - minY) / Math.max(maxY - minY, 1e-6)) * (H - T - B)
+  const yTicks = [0, 1, 2, 3, 4].map(i => minY + (maxY - minY) * i / 4)
+  const xStep = maxX - minX <= 10 ? 1 : maxX - minX <= 20 ? 2 : 5
+  const xTicks = []
+  for (let x = minX; x <= maxX; x += xStep) xTicks.push(x)
+  if (xTicks.at(-1) !== maxX) xTicks.push(maxX)
+
+  return <div className="res-loss-card">
+    <div className="res-loss-card-head">
+      <strong>{title}</strong>
+      <span>{tip ? `${tip.id} · Ep ${tip.x}: ${tip.y.toFixed(digits)}` : yLabel}</span>
+    </div>
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={title}>
+      {yTicks.map((v, i) => {
+        const y = sy(v)
+        return <g key={i}>
+          <line x1={L} y1={y} x2={W - R} y2={y} stroke="#e2e8f0" strokeDasharray={i ? '3 3' : undefined} />
+          <text x={L - 8} y={y + 4} textAnchor="end" fontSize="11" fill="#64748b">{v.toFixed(digits)}</text>
+        </g>
+      })}
+      {xTicks.map((x, i) => {
+        const px = sx(x)
+        return <text key={i} x={px} y={H - 10} textAnchor="middle" fontSize="11" fill="#64748b">{x}</text>
+      })}
+      <text x={W - R} y={H - 10} textAnchor="end" fontSize="10.5" fill="#94a3b8">Epoch</text>
+      {series.map(s => {
+        const data = s[field] || []
+        if (!data.length) return null
+        const active = !focus || focus === s.id
+        const d = data.map((p, i) => `${i ? 'L' : 'M'}${sx(p[0]).toFixed(1)} ${sy(p[1]).toFixed(1)}`).join(' ')
+        return <g key={s.id} style={{ opacity: active ? 1 : 0.16, transition: 'opacity .18s' }}>
+          <path d={d} fill="none" stroke={s.color} strokeWidth={focus === s.id ? 2.8 : 2} strokeLinecap="round" strokeLinejoin="round" />
+          {data.map(([x, y], i) => <circle key={i} cx={sx(x)} cy={sy(y)} r={focus === s.id ? 3.5 : 2.6} fill="#fff" stroke={s.color} strokeWidth="1.8"
+            onMouseEnter={() => { setFocus(s.id); setTip({ id: s.id, x, y }) }}
+            onMouseLeave={() => { setFocus(null); setTip(null) }} style={{ cursor: 'pointer' }} />)}
+        </g>
+      })}
+    </svg>
+  </div>
+}
+
+function LossPanel({ taskId, en }) {
+  const [focus, setFocus] = useState(null)
+  const series = LOSS_CURVES[taskId] || []
+  if (!series.length) return null
+  const isRl = taskId === 'task3_rl'
+  const leftTitle = isRl ? (en ? 'GRPO Surrogate Loss' : 'GRPO 训练损失 (Loss)') : (en ? 'Training Loss' : '训练集损失 (Train Loss)')
+  const rightTitle = isRl ? (en ? 'Validation CIDEr-D (×100)' : '验证集 CIDEr-D (×100)') : (en ? 'Validation Loss' : '验证集损失 (Valid Loss)')
+  const leftY = isRl ? 'Loss' : taskId === 'task2' ? (en ? 'Joint Loss' : '联合损失') : 'Loss'
+  const rightY = isRl ? 'CIDEr-D ×100' : leftY
+  const leftDigits = isRl ? 4 : 2
+  const rightDigits = isRl ? 1 : 2
+
+  return <div className="res-loss">
+    <div className="res-loss-head">
+      <h3>{en ? 'Training & Validation Curves' : '训练与验证损失曲线'}</h3>
+      <div className="res-loss-legend">
+        {series.map(s => <button key={s.id} type="button" className={focus === s.id ? 'active' : ''}
+          onMouseEnter={() => setFocus(s.id)} onMouseLeave={() => setFocus(null)}
+          onClick={() => setFocus(f => f === s.id ? null : s.id)}>
+          <i style={{ background: s.color }} />{s.label}
+        </button>)}
+      </div>
+    </div>
+    <div className="res-loss-grid">
+      <LossChart title={leftTitle} yLabel={leftY} series={series} field="train" focus={focus} setFocus={setFocus} digits={leftDigits} />
+      <LossChart title={rightTitle} yLabel={rightY} series={series} field="val" focus={focus} setFocus={setFocus} digits={rightDigits} />
+    </div>
+  </div>
 }

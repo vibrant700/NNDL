@@ -176,3 +176,21 @@
 @media(prefers-reduced-motion: reduce) {
   .res-panel *, .res-panel *::before { transition: none !important; }
 }
+.res-loss { margin-top: 38px; padding-top: 30px; border-top: 1px solid var(--res-line); }
+.res-loss-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+.res-loss-head h3 { font-size: 18px; font-weight: 620; color: #0f172a; margin: 0; letter-spacing: -.015em; }
+.res-loss-legend { display: flex; flex-wrap: wrap; gap: 6px; }
+.res-loss-legend button {
+  display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #475569;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid #e2e8f0; background: #f8fafc;
+  transition: border-color .16s, color .16s, background .16s;
+}
+.res-loss-legend button:hover, .res-loss-legend button.active { border-color: #0f172a; color: #0f172a; background: #ffffff; }
+.res-loss-legend i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+.res-loss-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.res-loss-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px 16px 10px; }
+.res-loss-card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+.res-loss-card-head strong { font-size: 13.5px; font-weight: 620; color: #0f172a; }
+.res-loss-card-head span { font-size: 12px; color: #64748b; font-variant-numeric: tabular-nums; }
+.res-loss-card svg { width: 100%; height: auto; display: block; overflow: visible; }
+@media(max-width: 820px) { .res-loss-grid { grid-template-columns: 1fr; } }
