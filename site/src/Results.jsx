@@ -254,19 +254,15 @@ export default function Results({ en, onTaskChange }) {
             if (i !== task) {setTask(i); setMetricId(t.metric); setDelta(false)}
           }}>{t.name[lang]}</button>)}
         </div>
-        {!quickPills && <button className="res-delta" aria-pressed={delta} onClick={()=>setDelta(x=>!x)}>
-          <span className="res-switch" aria-hidden="true" />
-          {en ? 'Δ vs ' : '对比基线 '}{badge(baseline)}
-        </button>}
       </div>
 
-      {quickPills && <div className="res-quick" role="group" aria-label={en ? 'Metric view' : '切换指标视图'}>
-        {quickPills.map(([id, label]) => <button key={id} aria-pressed={metric.id === id} onClick={() => setMetricId(id)}>{label}</button>)}
-        <button className="res-delta" aria-pressed={delta} onClick={()=>setDelta(x=>!x)}>
+      <div className="res-quick" role="group" aria-label={en ? 'Metric view' : '切换指标视图'}>
+        {quickPills && quickPills.map(([id, label]) => <button key={id} aria-pressed={metric.id === id} onClick={() => setMetricId(id)}>{label}</button>)}
+        <button className={'res-delta' + (quickPills ? '' : ' res-delta-solo')} aria-pressed={delta} onClick={()=>setDelta(x=>!x)}>
           <span className="res-switch" aria-hidden="true" />
           {en ? 'Δ vs ' : '对比基线 '}{badge(baseline)}
         </button>
-      </div>}
+      </div>
 
       <div className="res-meta">
         <strong>{current.dataset}</strong><span>·</span>
@@ -345,6 +341,7 @@ export default function Results({ en, onTaskChange }) {
       </div>
 
       <LossPanel taskId={current.id} en={en} />
+      {current.id === 'task1' && <OptunaPanel en={en} />}
     </div>
   </section>
 }
@@ -429,6 +426,42 @@ function LossPanel({ taskId, en }) {
     <div className="res-loss-grid">
       <LossChart title={leftTitle} yLabel={leftY} series={series} field="train" focus={focus} setFocus={setFocus} digits={leftDigits} />
       <LossChart title={rightTitle} yLabel={rightY} series={series} field="val" focus={focus} setFocus={setFocus} digits={rightDigits} />
+    </div>
+  </div>
+}
+
+function OptunaPanel({ en }) {
+  const t = (a, b) => en ? b : a
+  const params = [
+    ['layers', t('解码器层数', 'Decoder layers'), '{2, 3, 4}', '2', '3', true],
+    ['lr', t('学习率 (对数采样)', 'Learning rate (log)'), '[5e-5, 5e-4]', '5.0e-4', '3.74e-4', true],
+    ['dropout', 'Dropout', '{0.1, 0.2, 0.3, 0.4}', '0.1', '0.3', true],
+    ['weight_decay', t('权重衰减', 'Weight decay'), '{0, 1e-4, 1e-3, 1e-2}', '0', '1e-3', true],
+    ['smoothing', t('标签平滑', 'Label smoothing'), '{0, 0.05, 0.1}', '0', '0.05', true],
+    ['heads', t('注意力头数', 'Attention heads'), '{4, 8}', '8', '8', false],
+    ['ffn', t('前馈隐藏维', 'FFN dim'), '{1024, 2048}', '1024', '1024', false],
+    ['batch', t('批大小', 'Batch size'), '{32, 64}', '32', '32', false],
+  ]
+  return <div className="res-optuna">
+    <div className="res-loss-head">
+      <h3>{t('R5 · Optuna 超参优化策略与搜索结果', 'R5 · Optuna Hyperparameter Search')}</h3>
+      <div className="res-optuna-tags">
+        <span>{t('采样器：TPE 贝叶斯搜索', 'Sampler: TPE')}</span>
+        <span>{t('剪枝：MedianPruner（第 4 轮淘汰 10/20 组）', 'Pruner: MedianPruner (10/20 pruned at Ep 4)')}</span>
+        <span>{t('目标：最大化验证集 CIDEr-D（1,988 张）', 'Objective: Max Val CIDEr-D (1,988 imgs)')}</span>
+        <span className="hit">{t('胜出：Trial #15（第 9 轮最优）', 'Best: Trial #15 (Best Ep 9)')}</span>
+      </div>
+    </div>
+    <div className="res-optuna-grid">
+      {params.map(([key, label, space, defVal, bestVal, changed]) => <div key={key} className={'res-optuna-item' + (changed ? ' changed' : '')}>
+        <div className="res-optuna-top"><strong>{key}</strong><small>{label}</small></div>
+        <div className="res-optuna-space">{t('搜索空间', 'Space')}: <code>{space}</code></div>
+        <div className="res-optuna-val">
+          <span>{defVal}</span>
+          <i>→</i>
+          <b>{bestVal}</b>
+        </div>
+      </div>)}
     </div>
   </div>
 }
