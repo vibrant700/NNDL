@@ -45,7 +45,7 @@
 .mx-ticks{flex-wrap:wrap;gap:4px 10px}.mx-ticks button,.mx-fb-head button{font-size:13px;padding:7px 11px;color:var(--muted);border-radius:5px}.mx-ticks button b{font-weight:500;font-size:12px;margin-right:2px}
 .mx-ticks button[aria-pressed=true],.mx-ticks button:hover,.mx-fb-head button[aria-pressed=true],.mx-fb-head button:hover{background:color-mix(in srgb,var(--blue) 10%,var(--paper));color:var(--blue)}
 .mx-ticks .bad,.mx-error{color:var(--red)!important}.mx-ticks .bad svg{margin-left:5px}
-.mx-evidence{padding:23px 27px;display:grid;grid-template-columns:1fr 1.24fr;gap:4%;border-top:none;border-radius:0 0 14px 14px;align-items:start}
+.mx-evidence{padding:23px 27px;display:grid;grid-template-columns:1fr 1.24fr;gap:4%;border:1px solid var(--line);border-radius:14px;align-items:start}
 .mx-readout{min-width:0}.mx-readout p{font-size:14px;line-height:1.7;color:var(--muted);overflow-wrap:anywhere}
 .mx-readout details{margin-top:14px}.mx-readout summary{font-size:13px;color:var(--blue)}
 .mx-readout pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;padding:14px;background:var(--soft);border-radius:6px;max-height:260px;overflow:auto}

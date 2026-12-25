@@ -138,14 +138,7 @@ function Explorer({data,en}){
   <div className="mx-thumbs" ref={rail}>
    {list.slice(Math.max(0,Math.min(idx-4,list.length-9)),Math.max(0,Math.min(idx-4,list.length-9))+9).map(o=><button className={o===row?'chosen':''} key={o.dish_id} title={o.dish_id} aria-pressed={o===row} onClick={()=>{reset();setSelected(o.dish_id)}}><img alt={o.dish_id} src={o.image}/></button>)}
   </div>
-  <div className="mx-mapwrap">
-   <div className="mx-cap"><span>{row.dish_id} &nbsp; · &nbsp; {t('第 '+r.round+' 轮','Round '+r.round)} &nbsp; / &nbsp; {status(row.status,en)}</span>
-    <div className="mx-legend">{(en?['Current','Visited','Inactive','Rejected']:['当前步骤','已执行','未激活','被拒绝']).map((v,i)=><span key={v}><b className={'leg'+i}/>{v}</span>)}</div></div>
-   <NetworkGraph {...{row,step,en,nextStep}}/>
-   <div className="mx-timeline"><button className="mx-play" onClick={play}>{running?<Pause size={15}/>:<Play size={15}/>} {running?t('暂停','Pause'):decision?t('逐步演示','Play steps'):t('继续','Resume')}</button>
-   <div className="mx-ticks">{[null,...row.trace].map((s,i)=><button key={i} aria-pressed={i===step} className={s?.result.error?'bad':''} onClick={()=>nextStep(i)}><b>{String(i).padStart(2,'0')}</b> {s?toolLabel(s,en):t('初始值','Expert')}{s?.result.error&&<OctagonAlert size={13}/>}</button>)}</div></div>
-  </div>
-  <Evidence {...{row,en,step}} key={row.dish_id+step}/>
+  <Evidence row={row} r={r} en={en} key={row.dish_id}/>
   <Feedback {...{row,data,en,r}} onRound={k=>{reset();setRound(k);setQuery('');setFilter('blend');setSelected('dish_1563295334')}}/>
   </>}
  </div>
@@ -337,42 +330,26 @@ function NetworkGraph({row,step,en,nextStep}){
  </div>
 }
 
-function Evidence({row,step,en}){
- const t=choose(en),s=row.trace[step-1], i=typ(s),res=s?.result,a=s?.action, end=step===row.trace.length
+function Evidence({row,r,en}){
+ const t=choose(en), n=row.trace.length, s=row.trace[n-1]
  const fields=en?['Weight','Calories','Protein','Fat','Carbs']:names
- const recipe=row.trace.slice(0,step).filter(k=>k.result.blend).at(-1)
+ const recipe=row.trace.filter(k=>k.result.blend).at(-1)
  const calc=recipe?.result
- const geometry=row.trace.slice(0,step).filter(k=>k.result.volume_cm3!=null).at(-1)?.result
- const initial=step===0
- const messages={
-  'shares must sum to one':'食材占比之和不等于 1','include all foods':'没有包含全部食材','unexpected or missing fields':'字段缺失或多余','use one of the four tools':'工具名称无效','give a short reason':'提交理由过长'
- }
- const hdr=initial?t('专家初值','Expert estimate'):a.tool||'invalid'
+ const geometry=row.trace.filter(k=>k.result.volume_cm3!=null).at(-1)?.result
  return <div className="mx-evidence">
   <div className="mx-readout" aria-live="polite">
-    <div className="mx-kicker">{t('步骤','STEP')} {String(step).padStart(2,'0')} &nbsp; / &nbsp; {hdr}</div>
-    {initial?<p>{t('第 4 组专家 W2 从 RGB 图像预测五项数值，作为本次复核的起点。','Group 4 (W2) estimates five totals from RGB, providing the starting point for review.')}</p>:
-     res?.error?<p className="mx-error">{t('请求被拒绝','Rejected')} · {en?res.error:messages[res.error]||res.error}</p>:
-     i===0?<><h4>{res.reliable?t('几何信息通过检查','Geometry accepted'):t('几何信息可靠性不足','Geometry unreliable')}</h4>
-      <p>{t('体积','Volume')} {fmt(res.volume_cm3)} cm³　{t('高度 P90','Height P90')} {fmt(res.height_p90_cm,2)} cm<br/>{t('前景占比','Area')} {fmt(res.area_ratio*100)}%　{t('盘面内点率','Plane inliers')} {fmt(res.plane_inlier_ratio*100)}%</p></>:
-     i===1?<><h4>{t('食材档案','Food profiles')} · {Object.keys(res.profiles||{}).length}</h4>
-       {Object.entries(res.profiles||{}).map(([k,v])=><p key={k}>{getAlt(k,en)}　{fmt(v.density_g_cm3,3)} g/cm³ · {fmt(v.per_100g?.[0])} kcal/100 g</p>)}
-       {Object.keys(res.unresolved||{}).length>0&&<p>{t('未匹配','Unmatched')} · {Object.keys(res.unresolved).join(', ')}</p>}</>:
-     i===2?<><h4>{t('体积占比 → 估计重量','Volume share → mass')}</h4>
-       {a.items?.map(({food,share},j)=><p key={j}>{getAlt(food,en)}　{fmt(share*100,0)}% → {fmt(res.grams?.[food])} g</p>)}
-       <p>{t('配方热量','Recipe estimate')} {fmt(res.recipe?.[1])} kcal</p>
-       {!!res.blocked?.length&&<p>{t('未通过约束','Blocked')} · {res.blocked.join(', ')}</p>}</>:
-     <><h4>{status(row.status,en)}</h4>
-      {row.status==='blend'&&calc?<p>{t('估计体积','Estimated volume')} {fmt(geometry?.volume_cm3)} cm³ · {recipe.action.items.map(o=>getAlt(o.food,en)+' '+fmt(o.share*100,0)+'%').join(' / ')}<br/>
-       {t('热量估计采用','Calorie estimate uses')} {fmt((1-calc.alpha[1])*100,0)}% W2 + {fmt(calc.alpha[1]*100,0)}% {t('配方核算值','recipe estimate')}</p>:<p>{row.reason}</p>}</>}
-    {end&&row.status==='fallback'&&<p>{t('未能成功提交，系统回退至专家初值。','No valid commit. The system fell back to the expert.')}</p>}
-    {calc&&end&&row.status==='blend'&&<div className="mx-math">{fmt(row.expert[1],2)} × {fmt(1-calc.alpha[1],2)} + {fmt(calc.recipe[1],2)} × {fmt(calc.alpha[1],2)} ≈ <b>{fmt(row.prediction[1])} kcal</b></div>}
-    {end&&row.status==='blend'&&<details><summary>{t('查看 Agent 提交理由','Agent decision rationale')}</summary><p lang="en">{row.reason}</p></details>}
+    <div className="mx-kicker">{row.dish_id} &nbsp; · &nbsp; {t('第 '+r.round+' 轮','Round '+r.round)} &nbsp; / &nbsp; {t('提交决策 (commit)','Commit decision')}</div>
+    <h4>{status(row.status,en)}</h4>
+    {row.status==='blend'&&calc?<p>{t('估计体积','Estimated volume')} {fmt(geometry?.volume_cm3)} cm³ · {recipe.action.items.map(o=>getAlt(o.food,en)+' '+fmt(o.share*100,0)+'%').join(' / ')}<br/>
+     {t('热量估计采用','Calorie estimate uses')} {fmt((1-calc.alpha[1])*100,0)}% W2 + {fmt(calc.alpha[1]*100,0)}% {t('配方核算值','recipe estimate')}</p>:<p>{row.reason}</p>}
+    {row.status==='fallback'&&<p>{t('未能成功提交，系统回退至专家初值。','No valid commit. The system fell back to the expert.')}</p>}
+    {calc&&row.status==='blend'&&<div className="mx-math">{fmt(row.expert[1],2)} × {fmt(1-calc.alpha[1],2)} + {fmt(calc.recipe[1],2)} × {fmt(calc.alpha[1],2)} ≈ <b>{fmt(row.prediction[1])} kcal</b></div>}
+    {row.status==='blend'&&<details><summary>{t('查看 Agent 提交理由','Agent decision rationale')}</summary><p lang="en">{row.reason}</p></details>}
     <details><summary>{t('查看原始输入与输出','View raw inputs and outputs')}</summary><pre>{JSON.stringify(s||{dish_id:row.dish_id,expert:row.expert},null,2)}</pre></details>
   </div>
   <table className="mx-numbers">
    <thead><tr><th>{t('指标','Measure')}</th><th>W2</th><th>{t('最终值','Final')}</th><th>{t('修正量','Change')}</th><th>{t('标注','Label')}</th></tr></thead>
-   <tbody>{fields.map((k,j)=><tr key={k}><td>{k} <small>{unit(j)}</small></td><td>{fmt(row.expert[j])}</td><td><strong>{end?fmt(row.prediction[j]):'—'}</strong></td><td>{end?(row.delta[j]>0?'+':'')+fmt(row.delta[j],2):'—'}</td><td>{fmt(row.target[j])}</td></tr>)}</tbody>
+   <tbody>{fields.map((k,j)=><tr key={k}><td>{k} <small>{unit(j)}</small></td><td>{fmt(row.expert[j])}</td><td><strong>{fmt(row.prediction[j])}</strong></td><td>{(row.delta[j]>0?'+':'')+fmt(row.delta[j],2)}</td><td>{fmt(row.target[j])}</td></tr>)}</tbody>
   </table>
  </div>
 }
