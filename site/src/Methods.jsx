@@ -185,19 +185,19 @@ function ToolFlowMap({rows,round,en,onPickOutcome}){
  },[rows])
 
  const topNodes=[
-  {id:'geo',x:108,title:t('① 几何检查','① Geometry'),code:'inspect_geometry'},
-  {id:'lookup1',x:288,title:t('② 检索·一次命中','② Lookup ×1'),code:'lookup_foods (1)'},
-  {id:'lookup2',x:468,title:t('②\' 检索·换名重试','②\' Lookup ×2+'),code:'lookup_foods (≥2)'},
-  {id:'recipe1',x:648,title:t('③ 配方·一次核算','③ Recipe ×1'),code:'check_recipe (1)'},
-  {id:'recipe2',x:828,title:t('③\' 配方·重算修正','③\' Recipe ×2+'),code:'check_recipe (≥2)'},
-  {id:'commit',x:1008,title:t('④ 提交决策','④ Commit'),code:'commit'},
+  {id:'geo',x:108,title:'1. inspect_geometry',code:t('输出整盘体积 V','Outputs V')},
+  {id:'lookup1',x:288,title:'2. lookup_foods (×1)',code:t('输出密度 ρ 与营养 u','Outputs ρ, u')},
+  {id:'lookup2',x:468,title:'2. lookup_foods (×2+)',code:t('再次查库输出 ρ, u','Retry ρ, u')},
+  {id:'recipe1',x:648,title:'3. check_recipe (×1)',code:t('公式汇总估算 r','Computes r')},
+  {id:'recipe2',x:828,title:'3. check_recipe (×2+)',code:t('重新汇总估算 r','Recomputes r')},
+  {id:'commit',x:1008,title:'4. commit',code:t('门控融合输出','Gated output')},
  ]
  const botNodes=[
-  {id:'stop_geo',x:128,title:t('几何拦截 → W2','Geometry gate → W2'),filter:'keep_expert',tone:'muted'},
-  {id:'stop_kb',x:344,title:t('缺拟合密度 → W2','Missing ρ → W2'),filter:'keep_expert',tone:'muted'},
-  {id:'stop_recipe',x:560,title:t('物理/幅度拦截 → W2','Bound gate → W2'),filter:'keep_expert',tone:'muted'},
-  {id:'fallback',x:776,title:t('异常回退 Fallback','Fallback → W2'),filter:'fallback',tone:'red'},
-  {id:'blend',x:992,title:t('三关全过 · 融合 Blend','All gates pass · Blend'),filter:'blend',tone:'green'},
+  {id:'stop_geo',x:128,title:t('1. 几何有效性校验未通过','1. Geometry check fails'),sub:t('keep_expert → 沿用初值 e','keep_expert → keep e'),filter:'keep_expert',tone:'muted'},
+  {id:'stop_kb',x:344,title:t('2. 密度完整性校验未通过','2. Density coverage fails'),sub:t('keep_expert → 沿用初值 e','keep_expert → keep e'),filter:'keep_expert',tone:'muted'},
+  {id:'stop_recipe',x:560,title:t('3. 基本物理常识检查未通过','3. Physical check fails'),sub:t('keep_expert → 沿用初值 e','keep_expert → keep e'),filter:'keep_expert',tone:'muted'},
+  {id:'fallback',x:776,title:t('异常回退 (fallback)','Fallback'),sub:t('沿用初值 e','keep e'),filter:'fallback',tone:'red'},
+  {id:'blend',x:992,title:t('全部校验通过 (blend)','All checks pass (blend)'),sub:'ŷ = (1 − α) e + α r',filter:'blend',tone:'green'},
  ]
  const pct=n=>((n/stats.total)*100).toFixed(n>0&&n/stats.total<0.001?2:1)+'%'
  const allEdges=[]
@@ -211,7 +211,7 @@ function ToolFlowMap({rows,round,en,onPickOutcome}){
 
  return <div className="mx-flow">
   <div className="mx-flow-head">
-   <span>{round?t(`第 ${round} 轮 · 工具调用与分流热力图（${stats.total.toLocaleString('en')} 张）`,`Round ${round} · Tool routing flow (${stats.total.toLocaleString('en')} dishes)`):t(`全量工具调用与分流热力图（${stats.total.toLocaleString('en')} 张）`,`Aggregate tool routing flow (${stats.total.toLocaleString('en')} dishes)`)}</span>
+   <span>{round?t(`第 ${round} 轮 · 工具调用与校验分流统计（${stats.total.toLocaleString('en')} 张）`,`Round ${round} · Tool calls & check outcomes (${stats.total.toLocaleString('en')} dishes)`):t(`工具调用与校验分流统计（${stats.total.toLocaleString('en')} 张）`,`Tool calls & check outcomes (${stats.total.toLocaleString('en')} dishes)`)}</span>
    <small>{t('连线粗细与深浅代表样本量 · 悬停节点看精确张数 · 点击下方结果筛选','Line weight encodes dish count · Hover any node for exact counts · Click bottom outcome to filter')}</small>
   </div>
   <svg viewBox="0 0 1120 342" role="img" aria-label={t('Pi-Agent 全量工具调用与最终分流图','Pi-Agent aggregate tool call and outcome flow')}>
@@ -227,7 +227,7 @@ function ToolFlowMap({rows,round,en,onPickOutcome}){
    <rect x="20" y="232" width="1080" height="62" rx="10" fill="#f5f6fa"/>
 
    {/* Top sequential arrows */}
-   {topNodes.slice(0,-1).map((n,i)=><line key={n.id} x1={n.x+74} y1={85} x2={topNodes[i+1].x-76} y2={85} stroke="#94a3b8" strokeWidth="1.4" markerEnd="url(#tf-arr)"/>)}
+   {topNodes.slice(0,-1).map((n,i)=><line key={n.id} x1={n.x+77} y1={85} x2={topNodes[i+1].x-79} y2={85} stroke="#94a3b8" strokeWidth="1.4" markerEnd="url(#tf-arr)"/>)}
 
    {/* Weighted curved Bézier web */}
    {allEdges.map(e=>{
@@ -259,8 +259,8 @@ function ToolFlowMap({rows,round,en,onPickOutcome}){
     return <g key={n.id} className="mx-flow-node" onMouseEnter={()=>setHover({side:'top',id:n.id})} onMouseLeave={()=>setHover(null)}>
      <text x={n.x} y={24} textAnchor="middle" fontSize="12.5" fontWeight="650" fill={active?'#5b3fb3':'#1e293b'}>{c.toLocaleString('en')}{en?'':' 张'} · {pct(c)}</text>
      <text x={n.x} y={42} textAnchor="middle" fontSize="11" fill="#64748b">{n.code}</text>
-     <rect x={n.x-73} y={62} width={146} height={46} rx={8} fill="#fff" stroke={active?'#6d4fc2':'#cbd5e1'} strokeWidth={active?2.2:1.2}/>
-     <text x={n.x} y={90} textAnchor="middle" fontSize="13" fontWeight="620" fill={active?'#4c2f9e':'#0f172a'}>{n.title}</text>
+     <rect x={n.x-76} y={62} width={152} height={46} rx={8} fill="#fff" stroke={active?'#6d4fc2':'#cbd5e1'} strokeWidth={active?2.2:1.2}/>
+     <text x={n.x} y={90} textAnchor="middle" fontSize="12" fontWeight="620" fill={active?'#4c2f9e':'#0f172a'}>{n.title}</text>
     </g>
    })}
 
@@ -272,10 +272,10 @@ function ToolFlowMap({rows,round,en,onPickOutcome}){
     const fill=n.tone==='green'?'#ecfdf5':n.tone==='red'?'#fef2f2':'#fff'
     const textCol=n.tone==='green'?'#065f46':n.tone==='red'?'#991b1b':'#0f172a'
     return <g key={n.id} className="mx-flow-node" role="button" tabIndex={0} onClick={()=>onPickOutcome(n.filter)} onKeyDown={e=>{if(e.key==='Enter')onPickOutcome(n.filter)}} onMouseEnter={()=>setHover({side:'bot',id:n.id})} onMouseLeave={()=>setHover(null)}>
-     <rect x={n.x-88} y={240} width={176} height={46} rx={8} fill={fill} stroke={stroke} strokeWidth={active?2.3:n.tone==='green'?1.7:1.2}/>
-     <text x={n.x} y={268} textAnchor="middle" fontSize="13" fontWeight="620" fill={textCol}>{n.title}</text>
+     <rect x={n.x-98} y={240} width={196} height={46} rx={8} fill={fill} stroke={stroke} strokeWidth={active?2.3:n.tone==='green'?1.7:1.2}/>
+     <text x={n.x} y={268} textAnchor="middle" fontSize="12" fontWeight="620" fill={textCol}>{n.title}</text>
      <text x={n.x} y={314} textAnchor="middle" fontSize="13" fontWeight="680" fill={n.tone==='green'?'#059669':active?'#5b3fb3':'#1e293b'}>{c.toLocaleString('en')}{en?'':' 张'} ({pct(c)})</text>
-     <text x={n.x} y={331} textAnchor="middle" fontSize="10.5" fill="#94a3b8">{n.tone==='green'?t('有效融合修正','Blended output'):n.tone==='red'?t('触发回退保护','Fallback safety'):t('安全保留专家 W2','Keep W2 intact')}</text>
+     <text x={n.x} y={331} textAnchor="middle" fontSize="10.5" fill="#94a3b8">{n.sub}</text>
     </g>
    })}
   </svg>
