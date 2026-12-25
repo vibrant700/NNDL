@@ -58,7 +58,7 @@ function Inference({en}){
   <Line d="M779 294 V316" tone="red"/>
   <Box x={666} y={316} w={226} h={76} tone="red" size={13.5} title=""
    info={t('具体检查两项物理边界：① 配方估算值满足 蛋白质+脂肪+碳水 ≤ 总重 且 4P+9F+4C ≈ 热量；② 融合后相对 W2 初值偏移 |ŷ−e|/e 不超过 25%，过滤 37/506 张异常样本。','Checks two concrete constraints: (1) P+F+C ≤ mass and 4P+9F+4C ≈ kcal; (2) blended shift |ŷ−e|/e ≤ 25% vs. W2 (filters 37/506 test dishes).')}>
-   <Txt x={779} y={335} bold size={13.5} tone="red">{t('3. 配方合理性校验','3. Recipe sanity check')}</Txt>
+   <Txt x={779} y={335} bold size={13.5} tone="red">{t('3. 基本物理常识检查','3. Physical sanity check')}</Txt>
    <Txt x={779} y={356} size={11.2} tone="red">{t('4P+9F+4C ≈ 热量 · P+F+C ≤ 总重','4P+9F+4C ≈ kcal · P+F+C ≤ M')}</Txt>
    <Txt x={779} y={375} size={11.2} tone="red">{t('|ŷ − e| / e ≤ 25% · 过滤 37 张','|ŷ − e| / e ≤ 25% · 37 filtered')}</Txt>
   </Box>
