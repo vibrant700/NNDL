@@ -84,8 +84,8 @@ function VolumeRoute5({en,photo}){
 
   {/* Same Row 2 position as G3-G4 depth branch: SAM+DA3 -> RANSAC cm³ -> volume_mlp */}
   <Line d="M73 154 V216 H94" tone="teal"/>
-  <Box x={94} y={178} w={146} h={76} tone="teal" size={13.5} title="SAM + DA3 深度" sub={t('食物掩码 + 米制点云','Mask + metric 3D')}
-   info={t('SAM ViT-H 提取食物前景掩码剔除桌面背景，结合微调后的 DA3 米制深度反投影为三维点云。','SAM ViT-H isolates food pixels while tuned DA3 metric depth backprojects 3D coordinates.')}/>
+  <Box x={94} y={178} w={146} h={76} tone="teal" size={13.5} title="SAM ViT-H + DA3" sub={t('RGB 正负提示 + 米制深度','RGB prompts + metric 3D')}
+   info={t('原版 SAM ViT-H 仅凭 RGB 图像生成正负提示点提取精细食物掩码，结合微调后的 DA3 米制深度反投影为三维点云。','Original SAM ViT-H uses RGB-only positive/negative prompts to isolate food pixels, combined with tuned DA3 metric depth.')}/>
   <Line d="M240 216 H256" tone="teal"/>
   <Box x={256} y={178} w={126} h={76} tone="teal" size={13} title={t('RANSAC 体积积分','RANSAC integral')} sub="∑ V_{r,c} = V_{total}"
    info={t('拟合餐盘支撑平面并积分盘面以上柱体体积，按视觉网格面积分摊求和得到逐 Patch 局部体积 V_{r,c} 与总体积 V_total (cm³)。','Fits the plate support plane via RANSAC and sum-pools cm³ volume into patch volumes V_{r,c} and scalar V_total.')}/>
@@ -146,7 +146,7 @@ export default function DepthFigure({en,initialMode=3}){
   t('第 2 组同预算对照：相比第 1 组降低 0.3271 pp（至 23.5125%），作为衡量第 3–5 组几何特征净增益的严格标尺。','Group 2 control: drops 0.3271 pp from W1 to 23.5125%, isolating net geometric gains in Groups 3–5.'),
   t('第 3 组相对深度：相比第 2 组纯 RGB 续训再降 0.0491 pp（测试 23.4634%），但逐图分位拉伸丢失了绝对厚度尺度。','Group 3 vs. Group 2: adds −0.0491 pp (test 23.4634%), though per-image percentile stretching discards absolute height scale.'),
   t('第 4 组绝对深度 (W2)：DA3 米制深度（前景误差 4.09 mm）+ 固定统计量标准化取得最低回归测试 PMAE 23.4558%，定为第 6 组专家 W2。','Group 4 (W2): DA3 metric depth (4.09 mm height MAE) + fixed training stats achieves lowest regressor test PMAE (23.4558%).'),
-  t('相比第 4 组仅改两处：① 局部体积改为逐 Patch 注入视觉 Token；② 总体积 V_total 旁路直连回归头。验证集 PMAE 最低 (26.2773%)，测试 23.5331%。','Two changes vs. Group 4: (1) per-patch volume injected into visual tokens; (2) V_total bypasses LLM into head. Best val PMAE (26.2773%), test 23.5331%.')
+  t('相比第 4 组仅改两处：① 原版 SAM ViT-H RGB 正负提示提取掩码，局部体积逐 Patch 注入视觉 Token；② 总体积 V_total 旁路直连回归头。测试平均 PMAE 降至 23.4206%，超过第 4 组成为最强单模型专家。','Two upgrades vs. Group 4: (1) original SAM ViT-H RGB prompts + per-patch volume injection; (2) V_total linear bypass. Cuts test PMAE to 23.4206%, surpassing Group 4.')
  ]
  return <Figure {...{en,mode}} onMode={setMode}
   modes={[t('第 1 组 · 纯 RGB','G1 · RGB'),t('第 2 组 · RGB 续训','G2 · RGB+'),t('第 3 组 · 相对深度','G3 · Rel Depth'),t('第 4 组 · 绝对深度 W2','G4 · Metric W2'),t('第 5 组 · 空间体积','G5 · Spatial Vol')]}

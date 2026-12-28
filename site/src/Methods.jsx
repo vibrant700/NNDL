@@ -5,6 +5,7 @@ import RecipeFigure from './RecipeFigure.jsx'
 import RlFigure from './RlFigure.jsx'
 import DepthFigure from './DepthFigure.jsx'
 import PiFigure from './PiFigure.jsx'
+import { PI_WORKFLOW } from './piWorkflowData.js'
 import './methods.css'
 
 const names=['总重量','热量','蛋白质','脂肪','碳水']
@@ -151,90 +152,62 @@ function bezierPt(x1,y1,x2,y2,t){
  return [x,y]
 }
 
-function ToolFlowMap({rows,round,en,onPickOutcome}){
+function ToolFlowMap({en,onPickOutcome}){
  const t=choose(en)
- const [hover,setHover]=useState(null) // {side:'top'|'bot', id:string} | null
- const stats=React.useMemo(()=>{
-  const total=rows.length||1
-  const topCounts={geo:0,lookup1:0,lookup2:0,recipe1:0,recipe2:0}
-  const botCounts={stop_geo:0,stop_kb:0,stop_recipe:0,fallback:0,blend:0}
-  const edges={}
-  const inc=(a,b)=>{const k=a+'|'+b;edges[k]=(edges[k]||0)+1}
-  for(const r of rows){
-   const tr=r.trace||[]
-   const lc=tr.filter(s=>s.action?.tool==='lookup_foods').length
-   const rc=tr.filter(s=>s.action?.tool==='check_recipe').length
-   const b=r.status==='blend'?'blend':r.status==='fallback'?'fallback':lc===0?'stop_geo':rc===0?'stop_kb':'stop_recipe'
-   botCounts[b]++
-   topCounts.geo++
-   if(lc===1)topCounts.lookup1++
-   else if(lc>=2)topCounts.lookup2++
-   if(rc===1)topCounts.recipe1++
-   else if(rc>=2)topCounts.recipe2++
-   // Connect each dish only from its deciding tool node (no redundant 100% pass-through lines)
-   const src=lc===0?'geo':rc===0?(lc===1?'lookup1':'lookup2'):(rc===1?'recipe1':'recipe2')
-   inc(src,b)
-  }
-  return {total,topCounts,botCounts,edges}
- },[rows])
+ const [hover,setHover]=useState(null)
+ const wf=PI_WORKFLOW
+ const total=wf.total
+ const topCounts={segment:total,refine:wf.refined,lookup:total-wf.ineligible_geo_cov,physics:total-wf.ineligible_geo_cov-wf.ineligible_kb,commit:wf.blend_light+wf.blend_medium}
+ const botCounts={cov_block:wf.ineligible_geo_cov,kb_block:wf.ineligible_kb,guard_block:wf.ineligible_phys_guard,blend_light:wf.blend_light,blend_medium:wf.blend_medium}
 
  const topNodes=[
-  {id:'geo',x:128,title:'1. inspect_geometry',code:t('输出整盘体积 V','Outputs V')},
-  {id:'lookup1',x:344,title:'2. lookup_foods (×1)',code:t('输出密度 ρ 与营养 u','Outputs ρ, u')},
-  {id:'lookup2',x:560,title:'2. lookup_foods (×2+)',code:t('再次查库输出 ρ, u','Retry ρ, u')},
-  {id:'recipe1',x:776,title:'3. check_recipe (×1)',code:t('公式汇总估算 r','Computes r')},
-  {id:'recipe2',x:992,title:'3. check_recipe (×2+)',code:t('重新汇总估算 r','Recomputes r')},
+  {id:'segment',x:128,title:'1. segment_and_measure',code:t('逐框 SAM 掩码积分 V_k','Per-box SAM V_k')},
+  {id:'refine',x:344,title:'1\'. refine_boxes',code:t('覆盖 <65% 自动补框','Auto box refine')},
+  {id:'lookup',x:560,title:'2. lookup_foods',code:t('查库 + 消歧 (225 张)','KB + rename (225)')},
+  {id:'physics',x:776,title:'3. compute_recipe',code:t('物理汇总与常识自检','Physics & 25% guard')},
+  {id:'commit',x:992,title:'4. commit (动态选档)',code:t('第 5 组交叉核验融合','G5 cross-check')},
  ]
  const botNodes=[
-  {id:'stop_geo',x:128,title:t('1. 几何有效性校验未通过','1. Geometry check fails'),sub:t('keep_expert → 沿用初值 e','keep_expert → keep e'),filter:'keep_expert',tone:'muted'},
-  {id:'stop_kb',x:344,title:t('2. 密度完整性校验未通过','2. Density coverage fails'),sub:t('keep_expert → 沿用初值 e','keep_expert → keep e'),filter:'keep_expert',tone:'muted'},
-  {id:'stop_recipe',x:560,title:t('3. 基本物理常识检查未通过','3. Physical check fails'),sub:t('keep_expert → 沿用初值 e','keep_expert → keep e'),filter:'keep_expert',tone:'muted'},
-  {id:'fallback',x:776,title:t('异常回退 (fallback)','Fallback'),sub:t('沿用初值 e','keep e'),filter:'fallback',tone:'red'},
-  {id:'blend',x:992,title:t('全部校验通过 (blend)','All checks pass (blend)'),sub:'ŷ = (1 − α) e + α r',filter:'blend',tone:'green'},
+  {id:'cov_block',x:128,title:t('1. 几何与覆盖率未通过','1. Coverage check fails'),sub:t('keep_expert → 沿用 G5','keep_expert → keep G5'),filter:'keep_expert',tone:'muted'},
+  {id:'kb_block',x:344,title:t('2. 密度完整性未通过','2. Density check fails'),sub:t('keep_expert → 沿用 G5','keep_expert → keep G5'),filter:'keep_expert',tone:'muted'},
+  {id:'guard_block',x:560,title:t('3. 基本物理常识/25%拦截','3. Physics/25% guard'),sub:t('keep_expert → 沿用 G5','keep_expert → keep G5'),filter:'keep_expert',tone:'muted'},
+  {id:'blend_light',x:776,title:t('轻度融合 (blend_light)','Light blend (8%)'),sub:'α = 0.08 · ŷ = 0.92e + 0.08r',filter:'blend',tone:'green'},
+  {id:'blend_medium',x:992,title:t('中度融合 (blend_medium)','Medium blend (16%)'),sub:'α = 0.16 · ŷ = 0.84e + 0.16r',filter:'blend',tone:'green'},
  ]
- const pct=n=>((n/stats.total)*100).toFixed(n>0&&n/stats.total<0.001?2:1)+'%'
+ const pct=n=>((n/total)*100).toFixed(1)+'%'
  const allEdges=[]
  for(const tn of topNodes){
   for(const bn of botNodes){
-   const c=stats.edges[tn.id+'|'+bn.id]||0
-   if(c>0)allEdges.push({tid:tn.id,bid:bn.id,tx:tn.x,bx:bn.x,c,isBlend:bn.id==='blend'})
+   const c=wf.edges[tn.id+'|'+bn.id]||0
+   if(c>0)allEdges.push({tid:tn.id,bid:bn.id,tx:tn.x,bx:bn.x,c,isBlend:bn.tone==='green'})
   }
  }
- const activeCount=hover?(hover.side==='top'?stats.topCounts[hover.id]:stats.botCounts[hover.id]):0
+ const activeCount=hover?(hover.side==='top'?topCounts[hover.id]:botCounts[hover.id]):0
 
  return <div className="mx-flow">
   <div className="mx-flow-head">
-   <span>{round?t(`第 ${round} 轮 · 工具调用与校验分流统计（${stats.total.toLocaleString('en')} 张）`,`Round ${round} · Tool calls & check outcomes (${stats.total.toLocaleString('en')} dishes)`):t(`工具调用与校验分流统计（${stats.total.toLocaleString('en')} 张）`,`Tool calls & check outcomes (${stats.total.toLocaleString('en')} dishes)`)}</span>
-   <small>{t('连线粗细与深浅代表样本量 · 悬停节点看精确张数 · 点击下方结果筛选','Line weight encodes dish count · Hover any node for exact counts · Click bottom outcome to filter')}</small>
+   <span>{t(`新版第 6 组测试集工作流分流统计（${total} 张 · 平均 3D 体积覆盖率 ${(wf.mean_coverage*100).toFixed(1)}%）`,`New Group 6 test workflow routing (${total} dishes · ${(wf.mean_coverage*100).toFixed(1)}% mean 3D coverage)`)}</span>
+   <small>{t('仅画终止分流连线 · 悬停节点看精确张数','Terminal decision edges only · Hover any node for exact counts')}</small>
   </div>
-  <svg viewBox="0 0 1120 342" role="img" aria-label={t('Pi-Agent 全量工具调用与最终分流图','Pi-Agent aggregate tool call and outcome flow')}>
+  <svg viewBox="0 0 1120 342" role="img" aria-label={t('Pi-Agent 测试集工作流分流图','Pi-Agent test workflow routing')}>
    <defs>
     <marker id="tf-arr" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" markerUnits="userSpaceOnUse">
      <path d="M0 0.5 L6.5 3.5 L0 6.5 Z" fill="#94a3b8"/>
     </marker>
    </defs>
-
-   {/* Top rail backdrop */}
    <rect x="20" y="54" width="1080" height="62" rx="10" fill="#f5f6fa"/>
-   {/* Bottom rail backdrop */}
    <rect x="20" y="232" width="1080" height="62" rx="10" fill="#f5f6fa"/>
-
-   {/* Top sequential arrows */}
    {topNodes.slice(0,-1).map((n,i)=><line key={n.id} x1={n.x+88} y1={85} x2={topNodes[i+1].x-90} y2={85} stroke="#94a3b8" strokeWidth="1.4" markerEnd="url(#tf-arr)"/>)}
-
-   {/* Weighted curved Bézier web */}
    {allEdges.map(e=>{
     const hit=hover?((hover.side==='top'&&hover.id===e.tid)||(hover.side==='bot'&&hover.id===e.bid)):true
-    const wGlobal=e.c/stats.total
+    const wGlobal=e.c/total
     const wLocal=activeCount?e.c/activeCount:wGlobal
     const sw=hover?(hit?1.5+Math.pow(wLocal,0.65)*4.6:0.8):(0.9+Math.pow(wGlobal,0.72)*5.2)
-    const op=hover?(hit?0.34+Math.pow(wLocal,0.55)*0.66:0.045):(0.09+Math.pow(wGlobal,0.75)*0.76)
+    const op=hover?(hit?0.34+Math.pow(wLocal,0.55)*0.66:0.045):(0.14+Math.pow(wGlobal,0.75)*0.76)
     const col=e.isBlend?'#059669':'#6d4fc2'
     const d=`M${e.tx} 109 C${e.tx} 174, ${e.bx} 174, ${e.bx} 239`
     return <path key={e.tid+'-'+e.bid} d={d} fill="none" stroke={col} strokeWidth={sw.toFixed(2)} strokeOpacity={op.toFixed(3)} strokeLinecap="round" style={{transition:'stroke-opacity .18s, stroke-width .18s'}}/>
    })}
-
-   {/* Hover count pills placed near the fanned-out opposite end to avoid overlaps */}
    {hover&&allEdges.filter(e=>(hover.side==='top'&&hover.id===e.tid)||(hover.side==='bot'&&hover.id===e.bid)).map(e=>{
     const [px,py]=bezierPt(e.tx,109,e.bx,239,hover.side==='top'?0.76:0.24)
     const col=e.isBlend?'#059669':'#5b3fb3'
@@ -244,10 +217,8 @@ function ToolFlowMap({rows,round,en,onPickOutcome}){
      <text x={px} y={py+4} textAnchor="middle" fontSize="11.5" fontWeight="650" fill={col}>{label}</text>
     </g>
    })}
-
-   {/* Top rail nodes */}
    {topNodes.map(n=>{
-    const c=stats.topCounts[n.id]||0
+    const c=topCounts[n.id]||0
     const active=hover?.side==='top'&&hover.id===n.id
     return <g key={n.id} className="mx-flow-node" onMouseEnter={()=>setHover({side:'top',id:n.id})} onMouseLeave={()=>setHover(null)}>
      <text x={n.x} y={24} textAnchor="middle" fontSize="12.5" fontWeight="650" fill={active?'#5b3fb3':'#1e293b'}>{c.toLocaleString('en')}{en?'':' 张'} · {pct(c)}</text>
@@ -256,14 +227,12 @@ function ToolFlowMap({rows,round,en,onPickOutcome}){
      <text x={n.x} y={90} textAnchor="middle" fontSize="12" fontWeight="620" fill={active?'#4c2f9e':'#0f172a'}>{n.title}</text>
     </g>
    })}
-
-   {/* Bottom rail nodes */}
    {botNodes.map(n=>{
-    const c=stats.botCounts[n.id]||0
+    const c=botCounts[n.id]||0
     const active=hover?.side==='bot'&&hover.id===n.id
-    const stroke=n.tone==='green'?(active?'#047857':'#10b981'):n.tone==='red'?(active?'#b91c1c':'#fca5a5'):(active?'#6d4fc2':'#cbd5e1')
-    const fill=n.tone==='green'?'#ecfdf5':n.tone==='red'?'#fef2f2':'#fff'
-    const textCol=n.tone==='green'?'#065f46':n.tone==='red'?'#991b1b':'#0f172a'
+    const stroke=n.tone==='green'?(active?'#047857':'#10b981'):(active?'#6d4fc2':'#cbd5e1')
+    const fill=n.tone==='green'?'#ecfdf5':'#fff'
+    const textCol=n.tone==='green'?'#065f46':'#0f172a'
     return <g key={n.id} className="mx-flow-node" role="button" tabIndex={0} onClick={()=>onPickOutcome(n.filter)} onKeyDown={e=>{if(e.key==='Enter')onPickOutcome(n.filter)}} onMouseEnter={()=>setHover({side:'bot',id:n.id})} onMouseLeave={()=>setHover(null)}>
      <rect x={n.x-98} y={240} width={196} height={46} rx={8} fill={fill} stroke={stroke} strokeWidth={active?2.3:n.tone==='green'?1.7:1.2}/>
      <text x={n.x} y={268} textAnchor="middle" fontSize="12" fontWeight="620" fill={textCol}>{n.title}</text>
@@ -355,27 +324,24 @@ function Evidence({row,r,en}){
  </div>
 }
 
-function Feedback({row,r,data,en,onRound}){
+function Feedback({en}){
  const t=choose(en)
+ const wf=PI_WORKFLOW
  return <div className="mx-feedback" id="round-feedback">
-  <div className="mx-fb-head"><h3>{t('从单图反馈到一轮 RSI','From one dish to a round of RSI')}</h3>
-   <div>{data.rounds.map(x=><button key={x.round} aria-pressed={x.round===r.round} title={t('切换到本轮的融合样本','Show a blended dish from this round')} onClick={()=>onRound(x.round)}>{t('第 '+x.round+' 轮','Round '+x.round)}</button>)}</div>
-  </div>
-  <p>{t('这张图由初始策略 v0 处理。整轮汇总之后才提出候选策略，单张图不会触发一次更新。','The parent policy v0 processed this plate. A candidate is proposed after aggregating the whole round, never from one plate alone.')}</p>
+  <div className="mx-fb-head"><h3>{t('错题本式 RSI：从具体错例到 SKILL.md (v1) 晋升','Case-Driven RSI: Concrete Error Lessons → Promoted SKILL.md (v1)')}</h3></div>
+  <p>{t('不再写死板数值门槛，而是从训练集真实错例中总结视觉与框选纠偏经验写入 SKILL.md 并注入 Prompt，经 414 张验证集门控验收后正式晋升 v1 并用于 506 张测试集。','Replaces rigid numeric cutoffs with concrete failure-case lessons synthesized into SKILL.md and injected into the prompt; promoted to v1 on 414 validation dishes before testing on 506 dishes.')}</p>
   <div className="mx-process">
    {[
-    [Database,t('训练反馈','Feedback'),r.n_train+t(' 张训练图',' dishes'),r.eligible+t(' 张可参与融合校准',' eligible for calibration')],
-    [GitBranch,t('候选策略','Candidate'),r.parent+' → '+r.version,t('更新融合权重与规则','Adjust weights & rules')],
-    [ShieldCheck,t('验证门控','Validation'),fmt(r.gate_pmae,4)+'%','PMAE · '+r.gate_n+t(' 张筛选图',' validation dishes')],
-    [RotateCcw,t('回滚','Rewind'),t('保留 ','Keep ')+r.selected,'v0 · '+fmt(data.baseline.gate_pmae,4)+'%']
+    [Database,t('训练集错例挖掘','Error Mining'),t('80 张训练图','80 train dishes'),t('抽取 Top-8 典型高误差案例','Top-8 concrete failure cases')],
+    [GitBranch,t('错题本生成','SKILL Synthesis'),'v0 → v1',t('生成 2 条具象案例纠偏条款','2 case-grounded lessons')],
+    [ShieldCheck,t('414 图验证门控','414-Dish Val Gate'),fmt(wf.val_v1_pmae,4)+'%',t('优于 v0 (','Beats v0 (')+fmt(wf.val_v0_pmae,4)+'%) & G5 ('+fmt(wf.val_expert_pmae,4)+'%)'],
+    [RotateCcw,t('晋升并测试','Promoted · Test'),fmt(wf.test_agent_pmae,4)+'%',t('相对 G5 (23.4206%) 再降 0.1873 pp','−0.1873 pp vs. G5 (23.4206%)')]
    ].map(([Icon,tag,v,d],i)=><React.Fragment key={tag}>{i>0&&<span className="mx-path"><ArrowRight size={18}/></span>}<div className="mx-stage"><small><Icon size={16}/>{tag}</small><b>{v}</b><span>{d}</span></div></React.Fragment>)}
   </div>
-  <div className="mx-gate"><span>{t('本轮 PMAE 比初始策略高 ','PMAE rose by ')}{fmt(r.gate_pmae-data.baseline.gate_pmae,4)}{t(' 个百分点，未达标。三轮均回滚，最终使用 v0。',' pp. All three proposals were rolled back. The final policy stayed at v0.')}</span></div>
   <div className="mx-changes">
-    <p><b>SKILL.md</b> {en?r.added_rule:r.round===1?'重量冲突超过 35% 时沿用专家结果。':'混合菜品沿用专家结果。'}</p>
-    <p><b>calibration.json</b> {t('重量 / 热量 / 蛋白质 / 脂肪 / 碳水','Weight / calories / protein / fat / carbs')}<br/>{data.baseline.alpha.join(' · ')}　→　{r.alpha.join(' · ')}</p>
-    <p><b>aliases.json</b> {t('本轮没有新增别名。','No aliases added.')}</p>
-    <p>{t('验收条件为 PMAE 至少下降 0.05 个百分点，异常回退率不高于 5%。训练图分三批，仅知识库排除当前批次。W2 曾在全部训练图上训练。','The gate requires at least 0.05 pp lower PMAE and at most 5% fallback. Only the knowledge base excluded the current partition. W2 was trained on all training images.')}</p>
+    <p><b>SKILL.md (v1 · Lesson 1)</b> {t('错例 dish_1567110631：生菜（lettuce）叶片蓬松空隙大，掩码体积 888.67 cm³ 导致白盒算重虚高，实际仅 217.28 g → 遇到叶菜类需注意空隙膨胀、保守融合。','Case dish_1567110631: lettuce leaves have large air gaps (888.67 cm³ vs. 217.28 g actual) — avoid over-trusting raw volume on leafy greens.')}</p>
+    <p><b>SKILL.md (v1 · Lesson 2)</b> {t('错例 dish_1565210009：鸡肉块（chicken）堆叠遮挡导致单框掩码体积偏低（287.38 cm³）→ 遇到成堆叠放的主菜需仔细检查框选范围与融合档位。','Case dish_1565210009: overlapping chicken pieces underestimated volume (287.38 cm³) — refine box coverage on clustered main proteins.')}</p>
+    <p><b>{t('测试集分布 (506 张)','Test split (506)')}</b> {t(`平均 3D 体积覆盖率 ${(wf.mean_coverage*100).toFixed(2)}% · 轻度融合 (8%) ${wf.blend_light} 张 · 中度融合 (16%) ${wf.blend_medium} 张 · 沿用第 5 组 ${wf.total-wf.blend_light-wf.blend_medium} 张 · 0% 异常回退。`,`Mean 3D coverage ${(wf.mean_coverage*100).toFixed(2)}% · Light blend (8%): ${wf.blend_light} · Medium blend (16%): ${wf.blend_medium} · Keep G5: ${wf.total-wf.blend_light-wf.blend_medium} · 0% fallback.`)}</p>
    </div>
  </div>
 }
