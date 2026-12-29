@@ -43,7 +43,7 @@ function Inference({en}){
   <Box x={276} y={276} w={338} h={52} tone="teal" size={13.5} subSize={12} title="3. lookup_foods (训练集知识库)" sub={t('名称消歧并查表  →  ρ_{k}, u_{k}','Disambiguates & queries KB → ρ_{k}, u_{k}')}
    info={t('查询训练集统计的 167 种营养档案与 83 种拟合密度；遇到口语化未命中名称时自动触发单步候选消歧（测试集修正 225 张）。','Queries training-only KB (167 profiles, 83 fitted densities) with 1-step candidate disambiguation (225 test dishes resolved).')}/>
   <Line d="M445 328 V346" tone="teal"/>
-  <Box x={276} y={346} w={338} h={62} tone="teal" size={13.5} subSize={12.5} title="4. compute_recipe (白盒物理汇总)" sub="r = ∑_{k} (V_{k} · ρ_{k}) · u_{k} ∈ ℝ^{5}"
+  <Box x={276} y={346} w={338} h={62} tone="teal" size={13.5} subSize={12.5} title="4. compute_recipe" sub="r = ∑_{k} (V_{k} · ρ_{k}) · u_{k} ∈ ℝ^{5}"
    info={t('按各食材掩码体积 V_k × 表观密度 ρ_k 计算克重 m_k，累加单位营养 u_k 得到白盒整盘估算向量 r ∈ ℝ⁵。','Computes per-item mass m_k = V_k · ρ_k from food mask volumes and sums with u_k into r ∈ ℝ⁵.')}/>
 
   {/* Step 2 -> Step 3 */}
