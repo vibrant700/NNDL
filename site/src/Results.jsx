@@ -58,8 +58,8 @@ const tasks = [
       ['6', 'Pi-Agent + RSI', 'Pi-Agent + RSI']
     ],
     note: [
-      '第 1–6 组均基于冻结视觉端的 Qwen2.5-VL-7B 主线；第 2–5 组从第 1 组权重续训 4 轮。第 5 组采用 SAM ViT-H RGB 正负提示空间体积融合（23.4206%），第 6 组结合逐食材框选掩码体积工作流与案例反思 RSI 进一步降至 23.2333%。',
-      'Groups 1–6 share the frozen-vision Qwen2.5-VL-7B backbone; Groups 2–5 continue from Group 1 for 4 epochs. Group 5 uses SAM ViT-H RGB-prompted spatial volume fusion (23.4206%), and Group 6 adds the per-food mask-volume Pi-Agent workflow with case-driven RSI, reaching 23.2333%.'
+      '第 1–6 组均基于冻结视觉端的 Qwen2.5-VL-7B 主线；第 2–5 组从第 1 组权重续训 4 轮。第 5 组采用 SAM ViT-H RGB 正负提示空间体积融合（23.4206%），第 6 组结合逐食材框选掩码体积工作流与两轮案例反思 RSI（v0 → v1 → v2 均通过验证门控晋升）进一步降至 23.0723%，五项指标全部优于第 5 组。',
+      'Groups 1–6 share the frozen-vision Qwen2.5-VL-7B backbone; Groups 2–5 continue from Group 1 for 4 epochs. Group 5 uses SAM ViT-H RGB-prompted spatial volume fusion (23.4206%), and Group 6 adds the per-food mask-volume Pi-Agent workflow with 2-round promoted case-driven RSI (v0 → v1 → v2), reaching 23.0723% and improving all five targets.'
     ]
   }
 ]
