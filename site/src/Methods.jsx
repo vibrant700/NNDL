@@ -186,7 +186,7 @@ function ToolFlowMap({en,onPickOutcome}){
 
  return <div className="mx-flow">
   <div className="mx-flow-head">
-   <span>{t(`新版第 6 组测试集工作流分流统计（${total} 张 · 平均 3D 体积覆盖率 ${(wf.mean_coverage*100).toFixed(1)}%）`,`New Group 6 test workflow routing (${total} dishes · ${(wf.mean_coverage*100).toFixed(1)}% mean 3D coverage)`)}</span>
+   <span>{t(`第 6 组测试集工作流分流统计（${total} 张 · 平均 3D 体积覆盖率 ${(wf.mean_coverage*100).toFixed(1)}%）`,`Group 6 test workflow routing (${total} dishes · ${(wf.mean_coverage*100).toFixed(1)}% mean 3D coverage)`)}</span>
    <small>{t('仅画终止分流连线 · 悬停节点看精确张数','Terminal decision edges only · Hover any node for exact counts')}</small>
   </div>
   <svg viewBox="0 0 1120 342" role="img" aria-label={t('Pi-Agent 测试集工作流分流图','Pi-Agent test workflow routing')}>
@@ -328,19 +328,19 @@ function Feedback({en}){
  const t=choose(en)
  const wf=PI_WORKFLOW
  return <div className="mx-feedback" id="round-feedback">
-  <div className="mx-fb-head"><h3>{t('错题本式 RSI：从具体错例到 SKILL.md (v1) 晋升','Case-Driven RSI: Concrete Error Lessons → Promoted SKILL.md (v1)')}</h3></div>
-  <p>{t('不再写死板数值门槛，而是从训练集真实错例中总结视觉与框选纠偏经验写入 SKILL.md 并注入 Prompt，经 414 张验证集门控验收后正式晋升 v1 并用于 506 张测试集。','Replaces rigid numeric cutoffs with concrete failure-case lessons synthesized into SKILL.md and injected into the prompt; promoted to v1 on 414 validation dishes before testing on 506 dishes.')}</p>
+  <div className="mx-fb-head"><h3>{t('案例反思式 RSI：从训练误差案例到 SKILL.md 更新','Case-Driven RSI: Training Error Cases → SKILL.md Update')}</h3></div>
+  <p>{t('从训练集高误差案例中总结视觉与框选纠偏经验写入 SKILL.md 并注入提示词，经 414 张验证集门控验收后应用于 506 张测试集。','Synthesizes visual and localization lessons from high-error training cases into SKILL.md, validates on 414 held-out dishes, and evaluates on 506 test dishes.')}</p>
   <div className="mx-process">
    {[
-    [Database,t('训练集错例挖掘','Error Mining'),t('80 张训练图','80 train dishes'),t('抽取 Top-8 典型高误差案例','Top-8 concrete failure cases')],
-    [GitBranch,t('错题本生成','SKILL Synthesis'),'v0 → v1',t('生成 2 条具象案例纠偏条款','2 case-grounded lessons')],
+    [Database,t('训练集误差挖掘','Error Mining'),t('80 张训练图','80 train dishes'),t('抽取 Top-8 典型高误差案例','Top-8 high-error cases')],
+    [GitBranch,t('策略生成','SKILL Synthesis'),'v0 → v1',t('生成 2 条案例纠偏规则','2 case-grounded lessons')],
     [ShieldCheck,t('414 图验证门控','414-Dish Val Gate'),fmt(wf.val_v1_pmae,4)+'%',t('优于 v0 (','Beats v0 (')+fmt(wf.val_v0_pmae,4)+'%) & G5 ('+fmt(wf.val_expert_pmae,4)+'%)'],
-    [RotateCcw,t('晋升并测试','Promoted · Test'),fmt(wf.test_agent_pmae,4)+'%',t('相对 G5 (23.4206%) 再降 0.1873 pp','−0.1873 pp vs. G5 (23.4206%)')]
+    [RotateCcw,t('验证通过 · 测试','Validated · Test'),fmt(wf.test_agent_pmae,4)+'%',t('相对 G5 (23.4206%) 再降 0.1873 pp','−0.1873 pp vs. G5 (23.4206%)')]
    ].map(([Icon,tag,v,d],i)=><React.Fragment key={tag}>{i>0&&<span className="mx-path"><ArrowRight size={18}/></span>}<div className="mx-stage"><small><Icon size={16}/>{tag}</small><b>{v}</b><span>{d}</span></div></React.Fragment>)}
   </div>
   <div className="mx-changes">
-    <p><b>SKILL.md (v1 · Lesson 1)</b> {t('错例 dish_1567110631：生菜（lettuce）叶片蓬松空隙大，掩码体积 888.67 cm³ 导致白盒算重虚高，实际仅 217.28 g → 遇到叶菜类需注意空隙膨胀、保守融合。','Case dish_1567110631: lettuce leaves have large air gaps (888.67 cm³ vs. 217.28 g actual) — avoid over-trusting raw volume on leafy greens.')}</p>
-    <p><b>SKILL.md (v1 · Lesson 2)</b> {t('错例 dish_1565210009：鸡肉块（chicken）堆叠遮挡导致单框掩码体积偏低（287.38 cm³）→ 遇到成堆叠放的主菜需仔细检查框选范围与融合档位。','Case dish_1565210009: overlapping chicken pieces underestimated volume (287.38 cm³) — refine box coverage on clustered main proteins.')}</p>
+    <p><b>SKILL.md · Lesson 1</b> {t('案例 dish_1567110631：生菜（lettuce）叶片蓬松空隙大，掩码体积 888.67 cm³ 导致白盒算重偏高，实际仅 217.28 g → 遇到叶菜类需注意空隙膨胀、保守融合。','Case dish_1567110631: lettuce leaves have large air gaps (888.67 cm³ vs. 217.28 g actual) — avoid over-trusting raw volume on leafy greens.')}</p>
+    <p><b>SKILL.md · Lesson 2</b> {t('案例 dish_1565210009：鸡肉块（chicken）堆叠遮挡导致单框掩码体积偏低（287.38 cm³）→ 遇到成堆叠放的主菜需仔细检查框选范围与融合档位。','Case dish_1565210009: overlapping chicken pieces underestimated volume (287.38 cm³) — refine box coverage on clustered main proteins.')}</p>
     <p><b>{t('测试集分布 (506 张)','Test split (506)')}</b> {t(`平均 3D 体积覆盖率 ${(wf.mean_coverage*100).toFixed(2)}% · 轻度融合 (8%) ${wf.blend_light} 张 · 中度融合 (16%) ${wf.blend_medium} 张 · 沿用第 5 组 ${wf.total-wf.blend_light-wf.blend_medium} 张 · 0% 异常回退。`,`Mean 3D coverage ${(wf.mean_coverage*100).toFixed(2)}% · Light blend (8%): ${wf.blend_light} · Medium blend (16%): ${wf.blend_medium} · Keep G5: ${wf.total-wf.blend_light-wf.blend_medium} · 0% fallback.`)}</p>
    </div>
  </div>
