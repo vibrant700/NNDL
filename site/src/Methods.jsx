@@ -327,21 +327,38 @@ function Evidence({row,r,en}){
 function Feedback({en}){
  const t=choose(en)
  const wf=PI_WORKFLOW
+ const [rsiRound,setRsiRound]=useState(2)
+ const isR2=rsiRound===2
+ const stages=isR2?[
+  [Database,t('训练集误差挖掘','Error Mining'),t('80 张新训练图','80 fresh train dishes'),t('在 v1 基础上抽取 Top-8 高误差案例','Top-8 high-error cases on v1')],
+  [GitBranch,t('策略生成','SKILL Synthesis'),'v1 → v2',t('新增 2 条案例纠偏规则（累计 4 条）','+2 case-grounded lessons (4 total)')],
+  [ShieldCheck,t('414 图验证门控','414-Dish Val Gate'),fmt(wf.val_v2_pmae,4)+'%',t('优于 v1 (','Beats v1 (')+fmt(wf.val_v1_pmae,4)+'%) · '+t('较 v0 降 ','−')+'0.0501 pp'],
+  [RotateCcw,t('验证通过 · 测试','Validated · Test'),t('评估中','Evaluating'),t('v1 已达 ','v1 at ')+fmt(wf.test_agent_pmae,4)+'% · '+t('v2 506 图运行中','v2 506-dish test running')]
+ ]:[
+  [Database,t('训练集误差挖掘','Error Mining'),t('80 张训练图','80 train dishes'),t('抽取 Top-8 典型高误差案例','Top-8 high-error cases')],
+  [GitBranch,t('策略生成','SKILL Synthesis'),'v0 → v1',t('生成 2 条案例纠偏规则','2 case-grounded lessons')],
+  [ShieldCheck,t('414 图验证门控','414-Dish Val Gate'),fmt(wf.val_v1_pmae,4)+'%',t('优于 v0 (','Beats v0 (')+fmt(wf.val_v0_pmae,4)+'%) & G5 ('+fmt(wf.val_expert_pmae,4)+'%)'],
+  [RotateCcw,t('验证通过 · 测试','Validated · Test'),fmt(wf.test_agent_pmae,4)+'%',t('相对 G5 (23.4206%) 再降 0.1873 pp','−0.1873 pp vs. G5 (23.4206%)')]
+ ]
  return <div className="mx-feedback" id="round-feedback">
-  <div className="mx-fb-head"><h3>{t('案例反思式 RSI：从训练误差案例到 SKILL.md 更新','Case-Driven RSI: Training Error Cases → SKILL.md Update')}</h3></div>
+  <div className="mx-fb-head">
+   <h3>{t('案例反思式 RSI：从训练误差案例到 SKILL.md 更新','Case-Driven RSI: Training Error Cases → SKILL.md Update')}</h3>
+   <div>{[1,2].map(k=><button key={k} aria-pressed={rsiRound===k} onClick={()=>setRsiRound(k)}>{t('第 '+k+' 轮','Round '+k)}</button>)}</div>
+  </div>
   <p>{t('从训练集高误差案例中总结视觉与框选纠偏经验写入 SKILL.md 并注入提示词，经 414 张验证集门控验收后应用于 506 张测试集。','Synthesizes visual and localization lessons from high-error training cases into SKILL.md, validates on 414 held-out dishes, and evaluates on 506 test dishes.')}</p>
   <div className="mx-process">
-   {[
-    [Database,t('训练集误差挖掘','Error Mining'),t('80 张训练图','80 train dishes'),t('抽取 Top-8 典型高误差案例','Top-8 high-error cases')],
-    [GitBranch,t('策略生成','SKILL Synthesis'),'v0 → v1',t('生成 2 条案例纠偏规则','2 case-grounded lessons')],
-    [ShieldCheck,t('414 图验证门控','414-Dish Val Gate'),fmt(wf.val_v1_pmae,4)+'%',t('优于 v0 (','Beats v0 (')+fmt(wf.val_v0_pmae,4)+'%) & G5 ('+fmt(wf.val_expert_pmae,4)+'%)'],
-    [RotateCcw,t('验证通过 · 测试','Validated · Test'),fmt(wf.test_agent_pmae,4)+'%',t('相对 G5 (23.4206%) 再降 0.1873 pp','−0.1873 pp vs. G5 (23.4206%)')]
-   ].map(([Icon,tag,v,d],i)=><React.Fragment key={tag}>{i>0&&<span className="mx-path"><ArrowRight size={18}/></span>}<div className="mx-stage"><small><Icon size={16}/>{tag}</small><b>{v}</b><span>{d}</span></div></React.Fragment>)}
+   {stages.map(([Icon,tag,v,d],i)=><React.Fragment key={tag}>{i>0&&<span className="mx-path"><ArrowRight size={18}/></span>}<div className="mx-stage"><small><Icon size={16}/>{tag}</small><b>{v}</b><span>{d}</span></div></React.Fragment>)}
   </div>
   <div className="mx-changes">
+   {isR2?<>
+    <p><b>SKILL.md · Lesson 3</b> {t('案例 dish_1563307519：橄榄油（olive oil）边界框纳入了周围食材，掩码体积 104.31 cm³，实际仅 1.9 cm³ → 对高密度油脂与调味品需收紧边界框，避免混入相邻食材。','Case dish_1563307519: olive oil bounding box included surrounding items (104.31 cm³ vs. 1.9 cm³ expected) — tighten boxes around dense oils and dressings.')}</p>
+    <p><b>SKILL.md · Lesson 4</b> {t('案例 dish_1562602918：红薯（sweet potato）未单独识别而被并入西瓜（watermelon）体积区域 → 遇到外观色泽相近食材需细粒度区分并独立框选。','Case dish_1562602918: sweet potato was merged into the watermelon region — distinguish visually similar foods and localize them separately.')}</p>
+    <p><b>{t('验证集演进 (414 张)','Val progression (414)')}</b> {t(`第 5 组 ${fmt(wf.val_expert_pmae,4)}% → v0 ${fmt(wf.val_v0_pmae,4)}% → v1 ${fmt(wf.val_v1_pmae,4)}% → v2 ${fmt(wf.val_v2_pmae,4)}%（两轮均通过验证门控）。`,`G5 ${fmt(wf.val_expert_pmae,4)}% → v0 ${fmt(wf.val_v0_pmae,4)}% → v1 ${fmt(wf.val_v1_pmae,4)}% → v2 ${fmt(wf.val_v2_pmae,4)}% (both rounds passed validation gate).`)}</p>
+   </>:<>
     <p><b>SKILL.md · Lesson 1</b> {t('案例 dish_1567110631：生菜（lettuce）叶片蓬松空隙大，掩码体积 888.67 cm³ 导致白盒算重偏高，实际仅 217.28 g → 遇到叶菜类需注意空隙膨胀、保守融合。','Case dish_1567110631: lettuce leaves have large air gaps (888.67 cm³ vs. 217.28 g actual) — avoid over-trusting raw volume on leafy greens.')}</p>
     <p><b>SKILL.md · Lesson 2</b> {t('案例 dish_1565210009：鸡肉块（chicken）堆叠遮挡导致单框掩码体积偏低（287.38 cm³）→ 遇到成堆叠放的主菜需仔细检查框选范围与融合档位。','Case dish_1565210009: overlapping chicken pieces underestimated volume (287.38 cm³) — refine box coverage on clustered main proteins.')}</p>
     <p><b>{t('测试集分布 (506 张)','Test split (506)')}</b> {t(`平均 3D 体积覆盖率 ${(wf.mean_coverage*100).toFixed(2)}% · 轻度融合 (8%) ${wf.blend_light} 张 · 中度融合 (16%) ${wf.blend_medium} 张 · 沿用第 5 组 ${wf.total-wf.blend_light-wf.blend_medium} 张 · 0% 异常回退。`,`Mean 3D coverage ${(wf.mean_coverage*100).toFixed(2)}% · Light blend (8%): ${wf.blend_light} · Medium blend (16%): ${wf.blend_medium} · Keep G5: ${wf.total-wf.blend_light-wf.blend_medium} · 0% fallback.`)}</p>
-   </div>
+   </>}
+  </div>
  </div>
 }
